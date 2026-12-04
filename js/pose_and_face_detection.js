@@ -58,6 +58,8 @@ function applyVisibility(node) {
     const useFlux     = !!get("use_flux")?.value;
     const faceSr      = String(get("face_sr")?.value ?? "none");
     const gazeUsed    = String(get("apply_gaze_to_face_image")?.value ?? "off") !== "off";
+    // L7.19: each keypoint filter's own knobs, only while that filter is selected
+    const kpSmooth    = String(get("keypoint_smoothing")?.value ?? "off");
 
     // visible[name] = true → show; everything not listed is always shown.
     const visible = {
@@ -141,6 +143,11 @@ function applyVisibility(node) {
         // face_sr_model is read only by comfy_upscale; the stabiliser by any SR mode.
         face_sr_model:              faceSr === "comfy_upscale",
         face_sr_stabilise:          faceSr !== "none",
+        // --- L7.19 body/hand keypoint filter ----------------------------------
+        keypoint_kalman_meas_std:     kpSmooth === "kalman",
+        keypoint_kalman_process_std:  kpSmooth === "kalman",
+        keypoint_one_euro_min_cutoff: kpSmooth === "one_euro",
+        keypoint_one_euro_beta:       kpSmooth === "one_euro",
     };
     // L2.31: only the widgets this rule set owns. Every other widget is left as it is - re-showing them all here
     // undid pose_gaze_viewer.js hiding landmark_overrides_json (editor-driven, never typed by hand).
@@ -186,6 +193,7 @@ app.registerExtension({
                 "force_eyes_open", "eye_open_mode",
                 "gaze_engine", "eye_align_mode", "au_amplify",
                 "use_flux", "face_sr", "apply_gaze_to_face_image",
+                "keypoint_smoothing",
             ]) {
                 hookWidget(this, n);
             }

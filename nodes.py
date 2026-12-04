@@ -2037,6 +2037,13 @@ class PoseAndFaceDetectionV2:
                 "use_flux": ("BOOLEAN", {"default": False, "tooltip": "Enhanced retargeting via FLUX.1-Kontext-dev (Wan 2.2 Animate's third retarget mode). When ON with retarget_image connected, FLUX normalizes the reference AND the first template frame to a standard front-facing pose BEFORE retargeting, so retargeting starts from a neutral instead of carrying a 3/4-profile or head-tilt into the output. Recommended ONLY when the reference character is NOT front-facing; for a front-facing reference, basic retarget (use_flux off) is enough. Needs the FLUX.1-Kontext-dev model — set flux_kontext_path. The authors' caveat: FLUX.1-Kontext-dev has limited capability, consistency is not guaranteed; check the intermediate edited frames."}),
                 "flux_kontext_path": ("STRING", {"default": "", "tooltip": "Path to the FLUX.1-Kontext-dev diffusers checkpoint FOLDER. Download from https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev. Empty = look the model up via ComfyUI's folder_paths ('flux' / 'checkpoints' / 'unet' keys, in that order). Raises a clear error naming what was searched if nothing is found — never silently disables use_flux."}),
                 "allow_download": ("BOOLEAN", {"default": False, "tooltip": "Let this node download missing model files (gaze / depth / pose weights). Off: only installed files are used and the log says which file is missing and where it goes (owner rule D7.91). Appended last: saved workflows keep their values."}),
+                # ---- L7.19 (appended LAST: saved workflows keep every earlier value by position) ----
+                "person_selection": (["largest", "track"], {"default": "largest", "tooltip": "Which person drives the pose when more than one is in frame.\n\nlargest (default, the long-standing behaviour) = the biggest box in EACH frame, chosen again every frame. Two people of similar size crossing or walking at different depths make it jump between them, taking all 133 keypoints with it.\n\ntrack = pick the largest person in the first frame, then FOLLOW that person: every person gets a track (IoU with a motion-predicted box, size agreement, direction consistency - SORT / OC-SORT / ByteTrack ideas), so the other person walking in front is not mistaken for the subject. When the subject is hidden the box coasts on its motion for up to 15 frames. Measured on synthetic two-person crossings (docs/research/l719_wap_upgrades_2026-12-04.md): 900 -> 1 identity switches over 40 held-out clips. Not yet measured on real footage."}),
+                "keypoint_smoothing": (["off", "one_euro", "kalman"], {"default": "off", "tooltip": "Temporal filter on the BODY, FEET and HAND keypoints (the skeleton Wan-Animate is conditioned on). The 68 face points are never touched - they carry the expression.\n\noff (default) = unfiltered, exactly as before.\nkalman = constant-velocity Kalman + RTS smoother over the whole clip (zero lag on average), trusting each point by its detector confidence and bridging frames where a point was missing. Best in the synthetic benchmark: per-point error 8.4 -> 3.8 px, jitter 14.7 -> 2.4 px/frame^2 (true motion 2.2) for a 400 px tall person.\none_euro = Casiez 2012 adaptive low-pass, run forward+backward (zero-phase); simpler, weaker against outlier frames.\n\nMissing points (confidence 0) are left as they are. Assumes ~30 fps. Not yet measured on real footage."}),
+                "keypoint_kalman_meas_std": ("FLOAT", {"default": 0.01, "min": 0.001, "max": 0.1, "step": 0.001, "tooltip": "kalman: expected detector noise, as a fraction of the person's height (0.01 = 4 px on a 400 px person). Higher = smoother, more lag on fast moves. Only the ratio to keypoint_kalman_process_std matters."}),
+                "keypoint_kalman_process_std": ("FLOAT", {"default": 2.0, "min": 0.1, "max": 50.0, "step": 0.1, "tooltip": "kalman: how hard real motion may accelerate (person heights per second^1.5). Higher = follows fast limbs more closely, keeps more jitter."}),
+                "keypoint_one_euro_min_cutoff": ("FLOAT", {"default": 1.0, "min": 0.05, "max": 10.0, "step": 0.05, "tooltip": "one_euro: cutoff (Hz) when a joint is still. Lower = less jitter, more lag on slow moves."}),
+                "keypoint_one_euro_beta": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 50.0, "step": 0.1, "tooltip": "one_euro: how fast the cutoff opens with speed (per person-height/s). Higher = less lag on fast moves, more jitter."}),
             },
         }
 
@@ -2159,6 +2166,13 @@ class PoseAndFaceDetectionV2:
         face_sr_model="",
         face_sr_stabilise=0.5,
         face_resize_filter="mitchell",
+        # L7.19, appended at the END (process() hands these on by keyword)
+        person_selection="largest",
+        keypoint_smoothing="off",
+        keypoint_kalman_meas_std=0.01,
+        keypoint_kalman_process_std=2.0,
+        keypoint_one_euro_min_cutoff=1.0,
+        keypoint_one_euro_beta=3.0,
     ):
         if not isinstance(images, torch.Tensor) or images.ndim != 4 or images.shape[-1] != 3:
             raise ValueError(
@@ -2242,6 +2256,12 @@ class PoseAndFaceDetectionV2:
                 face_sr=face_sr,
                 face_sr_model=face_sr_model,
                 face_sr_stabilise=face_sr_stabilise,
+                person_selection=person_selection,
+                keypoint_smoothing=keypoint_smoothing,
+                keypoint_kalman_meas_std=keypoint_kalman_meas_std,
+                keypoint_kalman_process_std=keypoint_kalman_process_std,
+                keypoint_one_euro_min_cutoff=keypoint_one_euro_min_cutoff,
+                keypoint_one_euro_beta=keypoint_one_euro_beta,
             )
 
     def _process_impl(
@@ -2328,6 +2348,13 @@ class PoseAndFaceDetectionV2:
         face_sr_model="",
         face_sr_stabilise=0.5,
         face_resize_filter="mitchell",
+        # L7.19, appended at the END (process() hands these on by keyword)
+        person_selection="largest",
+        keypoint_smoothing="off",
+        keypoint_kalman_meas_std=0.01,
+        keypoint_kalman_process_std=2.0,
+        keypoint_one_euro_min_cutoff=1.0,
+        keypoint_one_euro_beta=3.0,
     ):
         detector = model["yolo"]
         pose_model = model["vitpose"]
@@ -2410,9 +2437,30 @@ class PoseAndFaceDetectionV2:
         bboxes = []
 
         # --- YOLO detection (on blurred) ---
+        # L7.19 person_selection="track": ask the wrapper for EVERY person (single_person=False) and follow one of
+        # them. The default "largest" path below is untouched: the wrapper itself returns only the largest box
+        # (single_person=True), which is also why the nearest-to-last-box sort further down never had more than one
+        # detection to sort.
+        _track_sel = None
+        if str(person_selection) == "track":
+            from .nodes_extras._keypoint_temporal import PersonTrackSelector as _PTS
+            _track_sel = _PTS()
         for img in _IC.track(
             images_blurred, B, "WanAnimateV2: YOLO bbox detect",
         ):
+            if _track_sel is not None:
+                _in = cv2.resize(img, (640, 640)).transpose(2, 0, 1)[None]
+                try:
+                    _all = detector(_in, shape, single_person=False)[0]
+                except TypeError:
+                    # a detector without the keyword (not the bundled YOLO): track over what it returns
+                    _all = detector(_in, shape)[0]
+                _sel = _track_sel.select(_all if isinstance(_all, list) else [])
+                bboxes.append(None if _sel is None else np.asarray(_sel, dtype=np.float32))
+                progress += 1
+                if progress % 10 == 0:
+                    comfy_pbar.update_absolute(progress)
+                continue
             detections = detector(cv2.resize(img, (640, 640)).transpose(2, 0, 1)[None], shape)[0]
             # IDENTITY TRACKING (fixed 2026-08-01). This used to take
             # detections[0] unconditionally. YOLO does not guarantee a stable
@@ -2529,6 +2577,33 @@ class PoseAndFaceDetectionV2:
         # --- Confidence threshold for keypoints ---
         if pose_threshold > 0.0:
             kp2ds[..., 2] = np.where(kp2ds[..., 2] < pose_threshold, 0, kp2ds[..., 2])
+
+        # --- L7.19: temporal filter on body + feet + hand keypoints (off by default: nothing runs) ---
+        if str(keypoint_smoothing) != "off":
+            from .nodes_extras import _keypoint_temporal as _KT
+            _hs = [abs(float(b[3]) - float(b[1])) for b in bboxes
+                   if b is not None and len(b) >= 5 and float(b[4]) > 0]
+            _scale = float(np.median(_hs)) if _hs else float(H)
+            _J = list(_KT.BODY_HAND_IDX)
+
+            def _jit(a):
+                _v = (a[2:, _J, 2] > 0) & (a[1:-1, _J, 2] > 0) & (a[:-2, _J, 2] > 0)
+                _acc = np.linalg.norm(a[2:, _J, :2] - 2 * a[1:-1, _J, :2] + a[:-2, _J, :2], axis=-1)
+                return float(_acc[_v].mean()) if _v.any() else 0.0
+
+            _before = _jit(kp2ds) if len(kp2ds) > 2 else 0.0
+            kp2ds = _KT.smooth_keypoint_sequence(
+                kp2ds, str(keypoint_smoothing), scale=_scale, fps=30.0,
+                one_euro_min_cutoff=float(keypoint_one_euro_min_cutoff),
+                one_euro_beta=float(keypoint_one_euro_beta),
+                kalman_meas_std=float(keypoint_kalman_meas_std),
+                kalman_process_std=float(keypoint_kalman_process_std),
+            )
+            logging.getLogger(__name__).info(
+                "PoseAndFaceDetectionV2: keypoint_smoothing=%s on body/feet/hands, person height %.0f px: "
+                "keypoint acceleration %.2f -> %.2f px/frame^2.",
+                keypoint_smoothing, _scale, _before, _jit(kp2ds) if len(kp2ds) > 2 else 0.0,
+            )
 
         pose_metas = load_pose_metas_from_kp2ds_seq(kp2ds, width=W, height=H)
 
