@@ -56,6 +56,7 @@ import numpy as np
 import torch
 
 from .._is_changed_util import hash_args_and_kwargs
+from .. import _curve_export as _CE
 
 try:
     import folder_paths  # type: ignore
@@ -430,6 +431,30 @@ def _patch_gaze_entry(entry: dict, eye_name: str,
     entry[key] = g
 
 
+def gaze_curve_payloads(bundle: dict, info: str = "") -> dict:
+    """Per-frame left/right gaze curves (degrees) from a POSEDATA bundle's iris_data."""
+    iris = (bundle or {}).get("iris_data") or []
+    cols = {"left_yaw_deg": [], "left_pitch_deg": [], "right_yaw_deg": [],
+            "right_pitch_deg": [], "source": []}
+    chan = []
+    for entry in iris:
+        entry = entry if isinstance(entry, dict) else {}
+        lg = entry.get("left_gaze") if isinstance(entry.get("left_gaze"), dict) else {}
+        rg = entry.get("right_gaze") if isinstance(entry.get("right_gaze"), dict) else {}
+        ly, lp = _CE.deg(lg.get("yaw_rad")), _CE.deg(lg.get("pitch_rad"))
+        ry, rp = _CE.deg(rg.get("yaw_rad")), _CE.deg(rg.get("pitch_rad"))
+        cols["left_yaw_deg"].append(ly); cols["left_pitch_deg"].append(lp)
+        cols["right_yaw_deg"].append(ry); cols["right_pitch_deg"].append(rp)
+        cols["source"].append(lg.get("source") or rg.get("source"))
+        ys = [v for v in (ly, ry) if v is not None]
+        ps = [v for v in (lp, rp) if v is not None]
+        chan.append((0.0, 0.0, 0.0,
+                     (sum(ps) / len(ps)) if ps else None,
+                     (sum(ys) / len(ys)) if ys else None, 0.0))
+    meta = {"node": "WanGazeETHXGazeV2", "info": info}
+    return {"csv": _CE.to_csv(cols), "json": _CE.to_json(cols, meta), "chan": _CE.to_chan(chan)}
+
+
 # ── Node ─────────────────────────────────────────────────────────────
 class WanGazeETHXGazeV2:
     CATEGORY    = "WanAnimatePreprocessV2/extras"
@@ -475,6 +500,14 @@ class WanGazeETHXGazeV2:
                     "default": 8, "min": 1, "max": 64, "step": 1,
                     "tooltip": "Number of normalised face crops fed through gaze_network per forward pass.",
                 }),
+                "curve_export": (_CE.CURVE_EXPORT_CHOICES, {"default": "off", "tooltip": (
+                    "Also write the per-frame gaze curves (after this node) to a file in the ComfyUI output "
+                    "folder: 'csv' (columns frame, left_yaw_deg, left_pitch_deg, right_yaw_deg, "
+                    "right_pitch_deg, source), 'json' (same curves + run summary), 'chan' (Nuke .chan for an "
+                    "Axis node: rx = mean pitch, ry = mean yaw, in degrees) or 'all'. 'off' writes nothing; "
+                    "the outputs never change.")}),
+                "curve_export_prefix": ("STRING", {"default": "c2c_curves/gaze",
+                                                   "tooltip": _CE._PREFIX_TOOLTIP}),
             },
         }
 
@@ -487,17 +520,21 @@ class WanGazeETHXGazeV2:
             checkpoint_path_override: str = "",
             device: str = "auto",
             blend: float = 1.0,
-            batch_size: int = 8):
+            batch_size: int = 8,
+            curve_export: str = "off",
+            curve_export_prefix: str = "c2c_curves/gaze"):
         if isinstance(images, torch.Tensor):
             if images.ndim != 4 or images.shape[-1] != 3:
                 raise ValueError(
                     f"WanGazeETHXGazeV2: images expected (B,H,W,3); got {tuple(images.shape)}"
                 )
         with torch.inference_mode():
-            return self._run_impl(
+            result = self._run_impl(
                 pose_data, images, checkpoint,
                 checkpoint_path_override, device, blend, batch_size,
             )
+        return _CE.export_result(curve_export, curve_export_prefix, result,
+                                 lambda: gaze_curve_payloads(result[0], result[1]))
 
     def _run_impl(self, pose_data, images, checkpoint,
             checkpoint_path_override: str = "",

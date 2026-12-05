@@ -56,6 +56,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from . import _interrupt_check as _IC
 from ._is_changed_util import hash_args_and_kwargs
+from . import _curve_export as _CE
 script_directory = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------
@@ -7113,6 +7114,15 @@ class EARBlinkDetectorC2C:
                 "smooth_window": ("INT", {"default": 3, "min": 1, "max": 9,
                                           "tooltip": "Causal median filter window (frames, rounded up to odd) applied to the EAR series before thresholding. Raising it suppresses detection jitter; lowering it preserves brief blinks."}),
             },
+            "optional": {
+                "curve_export": (_CE.CURVE_EXPORT_CHOICES, {"default": "off", "tooltip": (
+                    "Also write the per-frame blink curves to a file in the ComfyUI output folder: 'csv' "
+                    "(columns frame, ear_right, ear_left, ear_mean_smoothed, ear_open_eye_smoothed, blink), "
+                    "'json' (same curves + settings), 'chan' (Nuke .chan for an Axis node: tx = left EAR, "
+                    "ty = right EAR, tz = blink 1/0) or 'all'. 'off' writes nothing; the outputs never change.")}),
+                "curve_export_prefix": ("STRING", {"default": "c2c_curves/blink",
+                                                   "tooltip": _CE._PREFIX_TOOLTIP}),
+            },
         }
 
     RETURN_TYPES = ("STRING", "STRING", "INT", "FLOAT")
@@ -7132,11 +7142,32 @@ class EARBlinkDetectorC2C:
         return hash_args_and_kwargs(**kwargs)
 
     def detect(self, pose_data, threshold, min_consecutive_frames, fps,
-               smooth_window):
+               smooth_window, curve_export="off",
+               curve_export_prefix="c2c_curves/blink"):
         with torch.inference_mode():
-            return self._detect_impl(
+            result = self._detect_impl(
                 pose_data, threshold, min_consecutive_frames, fps, smooth_window,
             )
+
+        def _payloads():
+            rep = json.loads(result[0])
+            ser = json.loads(result[1])
+            cols = {
+                "ear_right": ser.get("right", []),
+                "ear_left": ser.get("left", []),
+                "ear_mean_smoothed": ser.get("mean_smoothed", []),
+                "ear_open_eye_smoothed": ser.get("open_eye_smoothed", []),
+                "blink": rep.get("blink_mask", []),
+            }
+            n = len(cols["blink"])
+            chan = [(cols["ear_left"][i] if i < len(cols["ear_left"]) else None,
+                     cols["ear_right"][i] if i < len(cols["ear_right"]) else None,
+                     1.0 if cols["blink"][i] else 0.0, 0.0, 0.0, 0.0) for i in range(n)]
+            meta = {k: v for k, v in rep.items() if k != "blink_mask"}
+            meta["node"] = "EARBlinkDetectorC2C"
+            return {"csv": _CE.to_csv(cols), "json": _CE.to_json(cols, meta), "chan": _CE.to_chan(chan)}
+
+        return _CE.export_result(curve_export, curve_export_prefix, result, _payloads)
 
     def _detect_impl(self, pose_data, threshold, min_consecutive_frames, fps,
                smooth_window):
@@ -7265,6 +7296,15 @@ class SaccadeClassifierC2C:
                                              "max": 1.0, "step": 0.01, "tooltip": (
                     "One-euro speed coefficient for the reported smoothed series.")}),
             },
+            "optional": {
+                "curve_export": (_CE.CURVE_EXPORT_CHOICES, {"default": "off", "tooltip": (
+                    "Also write the per-frame gaze curves to a file in the ComfyUI output folder: 'csv' "
+                    "(columns frame, velocity_deg_s, yaw_smoothed_deg, pitch_smoothed_deg, saccade), 'json' "
+                    "(same curves + settings), 'chan' (Nuke .chan for an Axis node: rx = pitch, ry = yaw, in "
+                    "degrees) or 'all'. 'off' writes nothing; the outputs never change.")}),
+                "curve_export_prefix": ("STRING", {"default": "c2c_curves/saccade",
+                                                   "tooltip": _CE._PREFIX_TOOLTIP}),
+            },
         }
 
     RETURN_TYPES = ("STRING", "STRING", "INT", "FLOAT")
@@ -7284,12 +7324,30 @@ class SaccadeClassifierC2C:
         return hash_args_and_kwargs(**kwargs)
 
     def classify(self, pose_data, fps, velocity_threshold_deg_s,
-                 min_consecutive_frames, one_euro_min_cutoff, one_euro_beta):
+                 min_consecutive_frames, one_euro_min_cutoff, one_euro_beta,
+                 curve_export="off", curve_export_prefix="c2c_curves/saccade"):
         with torch.inference_mode():
-            return self._classify_impl(
+            result = self._classify_impl(
                 pose_data, fps, velocity_threshold_deg_s,
                 min_consecutive_frames, one_euro_min_cutoff, one_euro_beta,
             )
+
+        def _payloads():
+            rep = json.loads(result[0])
+            ser = json.loads(result[1])
+            cols = {
+                "velocity_deg_s": ser.get("velocity_deg_s", []),
+                "yaw_smoothed_deg": [_CE.deg(v) for v in ser.get("yaw_smoothed_rad", [])],
+                "pitch_smoothed_deg": [_CE.deg(v) for v in ser.get("pitch_smoothed_rad", [])],
+                "saccade": rep.get("saccade_mask", []),
+            }
+            chan = [(0.0, 0.0, 0.0, p, y, 0.0)
+                    for y, p in zip(cols["yaw_smoothed_deg"], cols["pitch_smoothed_deg"])]
+            meta = {k: v for k, v in rep.items() if k != "saccade_mask"}
+            meta["node"] = "SaccadeClassifierC2C"
+            return {"csv": _CE.to_csv(cols), "json": _CE.to_json(cols, meta), "chan": _CE.to_chan(chan)}
+
+        return _CE.export_result(curve_export, curve_export_prefix, result, _payloads)
 
     def _classify_impl(self, pose_data, fps, velocity_threshold_deg_s,
                  min_consecutive_frames, one_euro_min_cutoff, one_euro_beta):
