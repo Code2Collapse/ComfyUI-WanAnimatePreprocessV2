@@ -39,11 +39,71 @@ def _normalize_onnx_provider(device):
     return alias.get(device.lower(), device)
 
 
+# L7.19: ORT provider fallback chain. Order tried after the requested provider; TensorRT is only used when asked for
+# explicitly (engine builds take minutes). CPU always closes the chain.
+_FALLBACK_ORDER = ('CUDAExecutionProvider', 'DmlExecutionProvider', 'ROCMExecutionProvider',
+                   'CoreMLExecutionProvider', 'CPUExecutionProvider')
+
+
+def resolve_provider_chain(device, available=None):
+    """Ordered provider list for the 'auto' fallback mode: the requested provider first (if available), then the
+    other available accelerators in _FALLBACK_ORDER, ending with CPUExecutionProvider. Pure, no session created."""
+    device = _normalize_onnx_provider(device)
+    if available is None:
+        available = onnxruntime.get_available_providers()
+    chain = []
+    if device in available:
+        chain.append(device)
+    for p in _FALLBACK_ORDER:
+        if p in available and p not in chain:
+            chain.append(p)
+    if 'CPUExecutionProvider' not in chain:
+        chain.append('CPUExecutionProvider')
+    return chain
+
+
+def open_session_with_fallback(checkpoint, chain, session_factory=None):
+    """Try InferenceSession on chain[i:] for i = 0.. until one opens (a provider whose DLLs fail to load raises at
+    construction on some ORT builds). Returns (session, used_chain, errors) where errors lists (provider, message)
+    for every provider that was dropped."""
+    factory = session_factory or onnxruntime.InferenceSession
+    errors = []
+    for i in range(len(chain)):
+        sub = list(chain[i:])
+        try:
+            return factory(checkpoint, providers=sub), sub, errors
+        except Exception as e:  # noqa: BLE001 - every ORT failure mode must fall through to the next provider
+            errors.append((sub[0], str(e).splitlines()[0][:300] if str(e) else type(e).__name__))
+    raise RuntimeError("ONNX: no execution provider could open %s; tried %s" % (
+        os.path.basename(str(checkpoint)), "; ".join("%s: %s" % pe for pe in errors)))
+
+
 class SimpleOnnxInference(object):
     def __init__(self, checkpoint, device='CUDAExecutionProvider', **kwargs):
+        # L7.19: provider_fallback='auto' takes the resolve_provider_chain path; anything else = legacy behaviour.
+        fallback = kwargs.pop('provider_fallback', 'off')
         # Store initialization parameters for potential reinit
         self.checkpoint = checkpoint
         self.init_kwargs = kwargs
+        if fallback == 'auto':
+            requested = _normalize_onnx_provider(device)
+            available = onnxruntime.get_available_providers()
+            chain = resolve_provider_chain(requested, available)
+            self.session, self.provider, errors = open_session_with_fallback(checkpoint, chain)
+            active = self.session.get_providers()
+            self.provider_diagnostics = {
+                'model': os.path.basename(str(checkpoint)), 'requested': requested, 'available': list(available),
+                'chain': chain, 'active': list(active), 'dropped': [list(e) for e in errors],
+                'fell_back': (not active) or active[0] != requested,
+            }
+            lg = logging.getLogger(__name__)
+            (lg.warning if self.provider_diagnostics['fell_back'] else lg.info)(
+                "ONNX %s: requested %s, active %s (chain %s, dropped %s)", self.provider_diagnostics['model'],
+                requested, active, chain, errors)
+            self.input_name = self.session.get_inputs()[0].name
+            self.output_name = self.session.get_outputs()[0].name
+            self.input_resolution = np.array(self.session.get_inputs()[0].shape[2:])
+            return
 
         # MANUAL bug-fix (Apr 2026): normalize device aliases and verify the
         # requested provider is actually available. Previously the session
@@ -337,7 +397,7 @@ class Yolo(SimpleOnnxInference):
 
 class ViTPose(SimpleOnnxInference):
     def __init__(self, checkpoint, device='cuda', **kwargs):
-        super(ViTPose, self).__init__(checkpoint, device=device)
+        super(ViTPose, self).__init__(checkpoint, device=device, **({"provider_fallback": kwargs["provider_fallback"]} if "provider_fallback" in kwargs else {}))
 
     def forward(self, img, center, scale, **kwargs):
         session = self._live_session()

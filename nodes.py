@@ -1231,6 +1231,9 @@ class OnnxDetectionModelLoaderV2:
                 "yolo_model":    (files, {"default": yolo_default, "tooltip": "YOLO person-detector ONNX file (e.g. yolov10m.onnx — NOT a pose model). Place in ComfyUI/models/detection/. .onnx always listed."}),
                 "onnx_device":   (["CUDAExecutionProvider", "CPUExecutionProvider"], {"default": "CUDAExecutionProvider", "tooltip": "Execution provider for ONNX Runtime. CUDA is much faster; CPU is the safe fallback."}),
             },
+            "optional": {
+                "provider_fallback": (["off", "auto"], {"default": "off", "tooltip": "L7.19. off = previous behaviour (requested provider, CPU if unavailable). auto = try the requested provider, then every other available accelerator (CUDA, DirectML, ROCm, CoreML), then CPU; a provider whose session fails to open is skipped. The chosen provider and every dropped one are logged and stored in the bundle under 'providers'."}),
+            },
         }
 
     RETURN_TYPES = ("POSEMODEL",)
@@ -1243,7 +1246,7 @@ class OnnxDetectionModelLoaderV2:
     def IS_CHANGED(cls, **kwargs):
         return hash_args_and_kwargs(**kwargs)
 
-    def loadmodel(self, vitpose_model, yolo_model, onnx_device):
+    def loadmodel(self, vitpose_model, yolo_model, onnx_device, provider_fallback="off"):
         vitpose_model_path = _resolve_detection_path(vitpose_model)
         yolo_model_path = _resolve_detection_path(yolo_model)
 
@@ -1310,6 +1313,11 @@ class OnnxDetectionModelLoaderV2:
                 f"{'YOLO detector' if (vp_h, vp_w) == (640, 640) else 'different model'}."
             )
 
+        if provider_fallback == "auto":
+            vitpose = ViTPose(vitpose_model_path, onnx_device, provider_fallback="auto")
+            yolo = Yolo(yolo_model_path, onnx_device, provider_fallback="auto")
+            return ({"vitpose": vitpose, "yolo": yolo,
+                     "providers": {"vitpose": vitpose.provider_diagnostics, "yolo": yolo.provider_diagnostics}},)
         vitpose = ViTPose(vitpose_model_path, onnx_device)
         yolo = Yolo(yolo_model_path, onnx_device)
         return ({"vitpose": vitpose, "yolo": yolo},)
