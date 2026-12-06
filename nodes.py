@@ -1700,6 +1700,53 @@ def _floor_face_boxes(bboxes, min_side: int, W: int, H: int):
     return out, raised
 
 
+_ADAPTIVE_FACE_BOX_MODES = ("off", "head_scale")
+
+
+def build_adaptive_face_boxes(raw_boxes, W, H, *, window=9, size_scale=1.0):
+    """L7.19 adaptive face box: square crop whose SIZE and CENTRE follow the
+    detected head over time, smoothed zero-phase so it does not jitter.
+
+    raw_boxes: per-frame (x1, x2, y1, y2) face boxes (the landmark boxes).
+    Head scale = max(w, h) of each box. Both the size and the centre series
+    go through a centred running MEDIAN (kills single-frame outliers such as
+    an expression-inflated landmark box) and then a centred Gaussian
+    (zero-phase: no lag on a real zoom/approach). Pure numpy; returns a list
+    of integer (x1, x2, y1, y2) squares clamped inside the frame.
+    """
+    B = len(raw_boxes)
+    if B == 0:
+        return []
+    a = np.asarray(raw_boxes, dtype=np.float64).reshape(B, 4)
+    cx = 0.5 * (a[:, 0] + a[:, 1])
+    cy = 0.5 * (a[:, 2] + a[:, 3])
+    size = np.maximum(a[:, 1] - a[:, 0], a[:, 3] - a[:, 2]) * float(size_scale)
+    win = max(1, int(window)) | 1
+    half = win // 2
+
+    def _zero_phase(x):
+        if B == 1 or half == 0:
+            return x.copy()
+        pad = np.pad(x, (half, half), mode="edge")
+        med = np.array([np.median(pad[i:i + win]) for i in range(B)])
+        sig = max(win / 4.0, 0.5)
+        k = np.exp(-0.5 * (np.arange(-half, half + 1) / sig) ** 2)
+        k /= k.sum()
+        return np.convolve(np.pad(med, (half, half), mode="edge"), k, mode="valid")
+
+    cx, cy, size = _zero_phase(cx), _zero_phase(cy), _zero_phase(size)
+    max_side = float(max(8, min(W, H)))
+    out = []
+    for i in range(B):
+        s = int(round(float(np.clip(size[i], 8.0, max_side))))
+        x1 = int(round(cx[i] - s / 2.0))
+        y1 = int(round(cy[i] - s / 2.0))
+        x1 = min(max(x1, 0), max(0, int(W) - s))
+        y1 = min(max(y1, 0), max(0, int(H) - s))
+        out.append((x1, x1 + s, y1, y1 + s))
+    return out
+
+
 def build_jitterless_boxes(
     *,
     target_centers,
@@ -2054,6 +2101,7 @@ class PoseAndFaceDetectionV2:
                 "keypoint_one_euro_min_cutoff": ("FLOAT", {"default": 1.0, "min": 0.05, "max": 10.0, "step": 0.05, "tooltip": "one_euro: cutoff (Hz) when a joint is still. Lower = less jitter, more lag on slow moves."}),
                 "keypoint_one_euro_beta": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 50.0, "step": 0.1, "tooltip": "one_euro: how fast the cutoff opens with speed (per person-height/s). Higher = less lag on fast moves, more jitter."}),
                 "debug_overlay": (["standard", "rich"], {"default": "standard", "tooltip": "What debug_image shows.\n\nstandard (default) = the long-standing overlay: face points, eyes, iris + gaze arrows, face/body boxes, OP18 skeleton and hands.\n\nrich = the same, plus a confidence ring on every body and hand joint (red < 0.3, amber < 0.6, green), a HUD with frame number, visible body joints and their mean confidence, hand joints, and the person_selection / keypoint_smoothing in use, and a red border + NO PERSON on frames where no person was found. Only debug_image changes; pose_data and every other output are identical."}),
+                "adaptive_face_box": (["off", "head_scale"], {"default": "off", "tooltip": "Opt-in: let the face crop box follow the HEAD over time instead of the box crop_mode builds.\n\noff (default) = unchanged, exactly as before.\n\nhead_scale = a square box whose size is the detected face-landmark box size (head scale) and whose centre is that box's centre, both smoothed over a 9-frame window (running median, then a centred Gaussian: no lag, single-frame outliers such as an expression-inflated box are dropped). The tile grows when the subject approaches the camera and shrinks when they walk away, so face-fill stays steady. Overrides crop_mode's box; the source-pixel floor still applies. Synthetic-tested only, not yet measured on real footage."}),
             },
         }
 
@@ -2184,6 +2232,7 @@ class PoseAndFaceDetectionV2:
         keypoint_one_euro_min_cutoff=1.0,
         keypoint_one_euro_beta=3.0,
         debug_overlay="standard",
+        adaptive_face_box="off",
     ):
         if not isinstance(images, torch.Tensor) or images.ndim != 4 or images.shape[-1] != 3:
             raise ValueError(
@@ -2191,6 +2240,8 @@ class PoseAndFaceDetectionV2:
             )
         if str(debug_overlay) not in ("standard", "rich"):
             raise ValueError(f"PoseAndFaceDetectionV2: debug_overlay must be 'standard' or 'rich'; got {debug_overlay!r}")
+        if str(adaptive_face_box) not in _ADAPTIVE_FACE_BOX_MODES:
+            raise ValueError(f"PoseAndFaceDetectionV2: adaptive_face_box must be one of {_ADAPTIVE_FACE_BOX_MODES}; got {adaptive_face_box!r}")
         with torch.inference_mode():
             return self._process_impl(
                 model,
@@ -2276,6 +2327,7 @@ class PoseAndFaceDetectionV2:
                 keypoint_one_euro_min_cutoff=keypoint_one_euro_min_cutoff,
                 keypoint_one_euro_beta=keypoint_one_euro_beta,
                 debug_overlay=debug_overlay,
+                adaptive_face_box=adaptive_face_box,
             )
 
     def _process_impl(
@@ -2370,6 +2422,7 @@ class PoseAndFaceDetectionV2:
         keypoint_one_euro_min_cutoff=1.0,
         keypoint_one_euro_beta=3.0,
         debug_overlay="standard",
+        adaptive_face_box="off",
     ):
         detector = model["yolo"]
         pose_model = model["vitpose"]
@@ -3363,6 +3416,9 @@ class PoseAndFaceDetectionV2:
         # input. Expand around the same centre so max(w,h) >= 128 (capped
         # to the shorter frame axis). Close-ups already above the floor
         # are unchanged — face still fills the tile.
+        # L7.19 adaptive face box (opt-in, default off = untouched).
+        if str(adaptive_face_box) == "head_scale" and raw_face_bboxes:
+            face_bboxes = build_adaptive_face_boxes(raw_face_bboxes, W, H)
         _floor_raised = 0
         if face_bboxes:
             face_bboxes, _floor_raised = _floor_face_boxes(
