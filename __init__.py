@@ -12,6 +12,14 @@ from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 
 WEB_DIRECTORY = "./js"
 
+# L7.19: one-click model download (GET /wapv2/models, POST /wapv2/models/download). Guarded: never blocks the pack.
+try:
+    from ._model_download import register_routes as _wapv2_dl_routes
+    _wapv2_dl_routes()
+except Exception as _dl_exc:  # noqa: BLE001
+    import logging as _dl_log
+    _dl_log.getLogger(__name__).debug("model download routes skipped: %s", _dl_exc)
+
 # ViTPose / YOLO loaders use ONNX files under models/detection/, but ComfyUI's
 # default folder_paths entry only whitelists .bin/.pt/etc.  Without .onnx the
 # combo shows vitpose_h_wholebody_data.bin (a corrupt 2.5 GB blob) and hides the
