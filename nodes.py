@@ -2053,6 +2053,7 @@ class PoseAndFaceDetectionV2:
                 "keypoint_kalman_process_std": ("FLOAT", {"default": 2.0, "min": 0.1, "max": 50.0, "step": 0.1, "tooltip": "kalman: how hard real motion may accelerate (person heights per second^1.5). Higher = follows fast limbs more closely, keeps more jitter."}),
                 "keypoint_one_euro_min_cutoff": ("FLOAT", {"default": 1.0, "min": 0.05, "max": 10.0, "step": 0.05, "tooltip": "one_euro: cutoff (Hz) when a joint is still. Lower = less jitter, more lag on slow moves."}),
                 "keypoint_one_euro_beta": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 50.0, "step": 0.1, "tooltip": "one_euro: how fast the cutoff opens with speed (per person-height/s). Higher = less lag on fast moves, more jitter."}),
+                "debug_overlay": (["standard", "rich"], {"default": "standard", "tooltip": "What debug_image shows.\n\nstandard (default) = the long-standing overlay: face points, eyes, iris + gaze arrows, face/body boxes, OP18 skeleton and hands.\n\nrich = the same, plus a confidence ring on every body and hand joint (red < 0.3, amber < 0.6, green), a HUD with frame number, visible body joints and their mean confidence, hand joints, and the person_selection / keypoint_smoothing in use, and a red border + NO PERSON on frames where no person was found. Only debug_image changes; pose_data and every other output are identical."}),
             },
         }
 
@@ -2182,11 +2183,14 @@ class PoseAndFaceDetectionV2:
         keypoint_kalman_process_std=2.0,
         keypoint_one_euro_min_cutoff=1.0,
         keypoint_one_euro_beta=3.0,
+        debug_overlay="standard",
     ):
         if not isinstance(images, torch.Tensor) or images.ndim != 4 or images.shape[-1] != 3:
             raise ValueError(
                 f"PoseAndFaceDetectionV2: expected IMAGE (B,H,W,3); got {tuple(getattr(images, 'shape', ()))}"
             )
+        if str(debug_overlay) not in ("standard", "rich"):
+            raise ValueError(f"PoseAndFaceDetectionV2: debug_overlay must be 'standard' or 'rich'; got {debug_overlay!r}")
         with torch.inference_mode():
             return self._process_impl(
                 model,
@@ -2271,6 +2275,7 @@ class PoseAndFaceDetectionV2:
                 keypoint_kalman_process_std=keypoint_kalman_process_std,
                 keypoint_one_euro_min_cutoff=keypoint_one_euro_min_cutoff,
                 keypoint_one_euro_beta=keypoint_one_euro_beta,
+                debug_overlay=debug_overlay,
             )
 
     def _process_impl(
@@ -2364,6 +2369,7 @@ class PoseAndFaceDetectionV2:
         keypoint_kalman_process_std=2.0,
         keypoint_one_euro_min_cutoff=1.0,
         keypoint_one_euro_beta=3.0,
+        debug_overlay="standard",
     ):
         detector = model["yolo"]
         pose_model = model["vitpose"]
@@ -5231,6 +5237,10 @@ class PoseAndFaceDetectionV2:
                 logging.getLogger(__name__).debug(
                     "body-skeleton overlay skipped on frame %d: %s", idx, _ov_exc,
                 )
+            if str(debug_overlay) == "rich":   # L7.19; "standard" (default) draws nothing more
+                from .nodes_extras.pose_overlay import draw_rich_debug_hud as _hud
+                _hud(cv2, vis, pose_metas[idx], W, H, idx, B, body_bbox=bboxes[idx],
+                     person_selection=person_selection, keypoint_smoothing=keypoint_smoothing)
             debug_frames.append(vis)
         debug_np = np.stack(debug_frames, 0).astype(np.float32) / 255.0
         debug_tensor = torch.from_numpy(debug_np)

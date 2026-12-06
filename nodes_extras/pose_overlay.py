@@ -125,3 +125,76 @@ def draw_body_skeleton_rgb(cv2, vis_rgb, meta, W, H, line_width=2, point_radius=
         _draw_ptset(cv2, vis_rgb, meta.get("keypoints_left_hand"), W, H, (120, 255, 0), max(1, point_radius // 2))
         _draw_ptset(cv2, vis_rgb, meta.get("keypoints_right_hand"), W, H, (0, 255, 140), max(1, point_radius // 2))
     return drawn
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# L7.19 "rich" debug overlay (opt-in through PoseAndFaceDetectionV2.debug_overlay; "standard" never calls this).
+# Clean-room: plain cv2 primitives, no third-party code.
+def _conf_color_rgb(c):
+    """Traffic-light colour for a keypoint confidence: red < 0.3 <= amber < 0.6 <= green."""
+    if c < 0.3:
+        return (255, 40, 40)
+    if c < 0.6:
+        return (255, 190, 0)
+    return (40, 230, 60)
+
+
+def draw_rich_debug_hud(cv2, vis_rgb, meta, W, H, frame_idx, n_frames, body_bbox=None,
+                        person_selection="largest", keypoint_smoothing="off"):
+    """Add confidence rings on every body/hand joint and a text HUD, in place on an RGB uint8 frame.
+
+    HUD lines: frame i/N, visible body joints and their mean confidence, hand joints, person_selection and
+    keypoint_smoothing in effect. When no person box was found the frame gets a red border and a NO PERSON label,
+    so dropped frames stand out when scrubbing. Returns a dict with the numbers it printed (used by tests).
+    """
+    k = max(0.5, min(int(W), int(H)) / 540.0)
+    sz = lambda v: max(1, int(round(v * k)))  # noqa: E731
+    stats = {"body_visible": 0, "body_mean_conf": 0.0, "hand_visible": 0, "person": True}
+    confs = []
+    if isinstance(meta, dict):
+        for key in ("keypoints_body", "keypoints_left_hand", "keypoints_right_hand"):
+            arr = meta.get(key)
+            if arr is None:
+                continue
+            arr = np.asarray(arr, dtype=np.float32)
+            if arr.ndim != 2 or arr.shape[1] < 3:
+                continue
+            if key == "keypoints_body":
+                arr = arr[:18]
+            fin = np.isfinite(arr[:, :2]).all(1)
+            norm = bool(fin.any()) and float(np.abs(arr[fin, :2]).max()) <= 1.5
+            for x, y, c in arr[:, :3]:
+                if not (np.isfinite(x) and np.isfinite(y)) or c <= 0:
+                    continue
+                if norm:
+                    x, y = x * W, y * H
+                if x <= 0 and y <= 0:
+                    continue
+                cv2.circle(vis_rgb, (int(round(x)), int(round(y))),
+                           sz(6 if key == "keypoints_body" else 3), _conf_color_rgb(float(c)), sz(1), cv2.LINE_AA)
+                if key == "keypoints_body":
+                    stats["body_visible"] += 1
+                    confs.append(float(c))
+                else:
+                    stats["hand_visible"] += 1
+    stats["body_mean_conf"] = float(np.mean(confs)) if confs else 0.0
+    bb = None if body_bbox is None else np.asarray(body_bbox, dtype=np.float32).reshape(-1)
+    if bb is None or bb.shape[0] < 4 or (bb.shape[0] >= 5 and float(bb[4]) <= 0) or not np.isfinite(bb[:4]).all() \
+            or float(bb[2] - bb[0]) <= 0 or float(bb[3] - bb[1]) <= 0:
+        stats["person"] = False
+        cv2.rectangle(vis_rgb, (0, 0), (int(W) - 1, int(H) - 1), (255, 40, 40), sz(4))
+        cv2.putText(vis_rgb, "NO PERSON", (sz(10), int(H) - sz(12)), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.8 * k, (255, 40, 40), sz(2), cv2.LINE_AA)
+    lines = [
+        f"frame {int(frame_idx) + 1}/{int(n_frames)}",
+        f"body {stats['body_visible']}/18  conf {stats['body_mean_conf']:.2f}",
+        f"hands {stats['hand_visible']}/42",
+        f"select {person_selection}  smooth {keypoint_smoothing}",
+    ]
+    y = sz(18)
+    for t in lines:
+        org = (sz(8), y)
+        cv2.putText(vis_rgb, t, org, cv2.FONT_HERSHEY_SIMPLEX, 0.45 * k, (0, 0, 0), sz(3), cv2.LINE_AA)
+        cv2.putText(vis_rgb, t, org, cv2.FONT_HERSHEY_SIMPLEX, 0.45 * k, (255, 255, 255), sz(1), cv2.LINE_AA)
+        y += sz(16)
+    return stats
