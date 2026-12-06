@@ -2378,10 +2378,11 @@ class PoseAndFaceDetectionV2:
         # --- Prepare blurred version for detection & pose ---
         if use_blur_for_pose:
             ksize = int(blur_radius) * 2 + 1
-            images_blurred = np.stack([
-                cv2.GaussianBlur(img, (ksize, ksize), blur_sigma)
-                for img in images_np
-            ])
+            # L7.19: long clips (> _FC.EAGER_MAX_FRAMES) blur in bounded chunks instead of holding a second full
+            # float copy of the clip; each frame gets the identical GaussianBlur call, so results do not change.
+            from . import _frame_chunks as _FC
+            images_blurred = _FC.map_frames(
+                images_np, lambda img: cv2.GaussianBlur(img, (ksize, ksize), blur_sigma))
         else:
             images_blurred = images_np
 

@@ -184,9 +184,10 @@ class WanPoseDetectViTPoseV2:
         # Blur (optional).
         if use_blur_for_pose and blur_radius > 0:
             ksize = int(blur_radius) * 2 + 1
-            imgs_b = np.stack([
-                cv2.GaussianBlur(im, (ksize, ksize), float(blur_sigma)) for im in imgs
-            ])
+            # L7.19: bounded-RAM chunked blur for long clips; identical per-frame call.
+            from .._frame_chunks import map_frames as _map_frames
+            imgs_b = _map_frames(
+                imgs, lambda im: cv2.GaussianBlur(im, (ksize, ksize), float(blur_sigma)))
         else:
             imgs_b = imgs
 
