@@ -470,10 +470,11 @@ def _ensure_onnx_detection_support():
             for d in extra_dirs:
                 if d not in paths:
                     paths.append(d)
-            try:
-                e.update(exts)                      # mutate existing set
-            except (AttributeError, TypeError):
-                folder_paths.folder_names_and_paths["detection"] = (paths, set(e) | exts)
+            # Never mutate the existing set in place: core (0.24+) registers
+            # "detection" with the SHARED folder_paths.supported_pt_extensions
+            # object, so e.update() would leak .onnx into checkpoints, loras,
+            # vae, ... for every pack. Install a private copy instead (L9.490).
+            folder_paths.folder_names_and_paths["detection"] = (paths, set(e or ()) | exts)
     except Exception as _e:
         print(f"[WanAnimateV2] .onnx detection registration warning: {_e}")
     # bust caches so the new extension takes effect immediately
