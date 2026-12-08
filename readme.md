@@ -53,6 +53,10 @@
 
 ---
 
+## Fix 2026-12-08: .onnx detection models (issue #7)
+
+The detection model list now shows `.onnx` files on every ComfyUI version, including 0.24.1. You do not need to edit ComfyUI's `folder_paths.py`. The pack adds `.onnx` only to its own `detection` folder, so other model folders and other packs are not affected.
+
 ## 📌 Overview
 
 This ComfyUI custom node package provides **production-quality pose and face preprocessing** for the **Wan Video 2.2 Animate** model. It takes input video frames and extracts:
