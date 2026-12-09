@@ -53,6 +53,10 @@
 
 ---
 
+## New 2026-12-09: ONNX Runtime diagnostics
+
+Open `http://<your-comfyui>/wapv2/ort/diagnostics` to see which ONNX Runtime providers are installed (for example CUDA or CPU), the order the loader's `provider_fallback = auto` would try them in, and which provider each loaded model really got. If a model fell back to CPU, `fell_back` is `true` for it. The page only reads; it does not load a model.
+
 ## Fix 2026-12-08: .onnx detection models (issue #7)
 
 The detection model list now shows `.onnx` files on every ComfyUI version, including 0.24.1. You do not need to edit ComfyUI's `folder_paths.py`. The pack adds `.onnx` only to its own `detection` folder, so other model folders and other packs are not affected.
