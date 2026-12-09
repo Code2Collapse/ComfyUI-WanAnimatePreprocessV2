@@ -6252,6 +6252,27 @@ class _MidasMissing(RuntimeError):
     """L9.493: MiDaS is absent and allow_download is off - the message already names the model and the fix."""
 
 
+def _trust_midas_nested_hub_repo():
+    """L9.493 (measured on gpu96): MiDaS_small's hubconf calls torch.hub.load("rwightman/gen-efficientnet-pytorch")
+    WITHOUT trust_repo, so torch.hub asks "Do you trust this repository?" with input() - inside ComfyUI that is
+    "EOFError: EOF when reading a line" and the node fails even with allow_download ticked. Record that repo in
+    torch.hub's own trusted_list (what trust_repo=True does) before loading MiDaS."""
+    try:
+        hub = torch.hub.get_dir()
+        os.makedirs(hub, exist_ok=True)
+        path = os.path.join(hub, "trusted_list")
+        owner_name = "rwightman_gen-efficientnet-pytorch"
+        have = []
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as fh:
+                have = [ln.strip() for ln in fh]
+        if owner_name not in have:
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(owner_name + "\n")
+    except OSError:
+        pass                                      # read-only hub dir: torch.hub reports it in its own words
+
+
 def _midas_hub_load(entry):
     """torch.hub.load("intel-isl/MiDaS", entry) that survives comfyui_controlnet_aux (L7.87, measured 2026-10-12).
 
@@ -6269,12 +6290,15 @@ def _midas_hub_load(entry):
     if not _downloads_allowed():                 # owner D7.91 (L7.100): torch.hub fetches the repo AND the weights
         ckpts = os.path.join(torch.hub.get_dir(), "checkpoints")
         have_w = os.path.isdir(ckpts) and any(n.startswith("midas") for n in os.listdir(ckpts))
-        if not os.path.isdir(os.path.join(repo, "midas")) or (entry != "transforms" and not have_w):
+        effnet = os.path.join(torch.hub.get_dir(), "rwightman_gen-efficientnet-pytorch_master")
+        if not os.path.isdir(os.path.join(repo, "midas")) or (
+                entry != "transforms" and (not have_w or not os.path.isdir(effnet))):
             raise _MidasMissing(
                 "the depth model MiDaS_small (intel-isl/MiDaS via torch.hub, about 80 MB) is not installed and "
                 "downloading is off. Fix in place: tick allow_download on this node and queue again (it downloads "
                 f"once into {torch.hub.get_dir()}), or wire external_depth_map and set depth_backend='external', or "
                 f"copy the repo to {repo} and its midas_v21_small weights to {ckpts}.")
+    _trust_midas_nested_hub_repo()
     if not os.path.isdir(os.path.join(repo, "midas")):
         try:                                     # first use: let torch.hub download the repo (the import may fail)
             return torch.hub.load("intel-isl/MiDaS", entry, trust_repo=True)
