@@ -78,6 +78,38 @@ def open_session_with_fallback(checkpoint, chain, session_factory=None):
         os.path.basename(str(checkpoint)), "; ".join("%s: %s" % pe for pe in errors)))
 
 
+# L7.19: ORT diagnostics. Every session records what it asked for and what ORT actually activated, so the
+# GET /wapv2/ort/diagnostics route (and a future settings panel) can show it. Bookkeeping only: no inference change.
+_SESSION_LOG = {}
+
+
+def _record_session(checkpoint, requested, active, mode, dropped=()):
+    _SESSION_LOG[os.path.basename(str(checkpoint))] = {
+        'requested': requested, 'active': list(active), 'mode': mode, 'dropped': [list(e) for e in dropped],
+        'fell_back': (not active) or active[0] != requested,
+    }
+
+
+def ort_diagnostics(available=None):
+    """JSON-safe snapshot: onnxruntime version/device, available providers, the 'auto' chain for each common request,
+    and the provider every session opened in this process actually got. Creates no session."""
+    if available is None:
+        available = onnxruntime.get_available_providers()
+    try:
+        ort_device = onnxruntime.get_device()
+    except Exception:  # noqa: BLE001
+        ort_device = None
+    requests = ('CUDAExecutionProvider', 'CPUExecutionProvider')
+    return {
+        'onnxruntime_version': getattr(onnxruntime, '__version__', None),
+        'ort_device': ort_device,
+        'available': list(available),
+        'cuda_available': 'CUDAExecutionProvider' in available,
+        'auto_chain': {r: resolve_provider_chain(r, available) for r in requests},
+        'sessions': {k: dict(v) for k, v in _SESSION_LOG.items()},
+    }
+
+
 class SimpleOnnxInference(object):
     def __init__(self, checkpoint, device='CUDAExecutionProvider', **kwargs):
         # L7.19: provider_fallback='auto' takes the resolve_provider_chain path; anything else = legacy behaviour.
@@ -100,6 +132,7 @@ class SimpleOnnxInference(object):
             (lg.warning if self.provider_diagnostics['fell_back'] else lg.info)(
                 "ONNX %s: requested %s, active %s (chain %s, dropped %s)", self.provider_diagnostics['model'],
                 requested, active, chain, errors)
+            _record_session(checkpoint, requested, active, 'auto', errors)
             self.input_name = self.session.get_inputs()[0].name
             self.output_name = self.session.get_outputs()[0].name
             self.input_resolution = np.array(self.session.get_inputs()[0].shape[2:])
@@ -128,6 +161,7 @@ class SimpleOnnxInference(object):
 
         # Verify the session actually used the requested provider.
         active = self.session.get_providers()
+        _record_session(checkpoint, device, active, 'off')
         if device == 'CUDAExecutionProvider' and 'CUDAExecutionProvider' not in active:
             logging.getLogger(__name__).warning(
                 "ONNX session for %s requested CUDAExecutionProvider but "

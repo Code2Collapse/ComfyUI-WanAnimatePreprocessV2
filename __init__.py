@@ -20,6 +20,14 @@ except Exception as _dl_exc:  # noqa: BLE001
     import logging as _dl_log
     _dl_log.getLogger(__name__).debug("model download routes skipped: %s", _dl_exc)
 
+# L7.19: ONNX Runtime provider diagnostics (GET /wapv2/ort/diagnostics). Guarded: never blocks the pack.
+try:
+    from ._ort_diagnostics import register_routes as _wapv2_ort_routes
+    _wapv2_ort_routes()
+except Exception as _ort_exc:  # noqa: BLE001
+    import logging as _ort_log
+    _ort_log.getLogger(__name__).debug("ORT diagnostics route skipped: %s", _ort_exc)
+
 # ViTPose / YOLO loaders use ONNX files under models/detection/, but ComfyUI's
 # default folder_paths entry only whitelists .bin/.pt/etc.  Without .onnx the
 # combo shows vitpose_h_wholebody_data.bin (a corrupt 2.5 GB blob) and hides the
