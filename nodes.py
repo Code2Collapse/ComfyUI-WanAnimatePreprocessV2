@@ -6248,6 +6248,10 @@ class WanAnimateFaceQualityCheckV2:
 # ====================================================================
 # Standalone Depth + Pose + Canny composer
 # ====================================================================
+class _MidasMissing(RuntimeError):
+    """L9.493: MiDaS is absent and allow_download is off - the message already names the model and the fix."""
+
+
 def _midas_hub_load(entry):
     """torch.hub.load("intel-isl/MiDaS", entry) that survives comfyui_controlnet_aux (L7.87, measured 2026-10-12).
 
@@ -6266,9 +6270,11 @@ def _midas_hub_load(entry):
         ckpts = os.path.join(torch.hub.get_dir(), "checkpoints")
         have_w = os.path.isdir(ckpts) and any(n.startswith("midas") for n in os.listdir(ckpts))
         if not os.path.isdir(os.path.join(repo, "midas")) or (entry != "transforms" and not have_w):
-            raise RuntimeError(
-                "MiDaS (intel-isl/MiDaS via torch.hub) is not installed and downloading is off - tick allow_download "
-                f"on this node, or put the repo in {repo} and its weights in {ckpts}.")
+            raise _MidasMissing(
+                "the depth model MiDaS_small (intel-isl/MiDaS via torch.hub, about 80 MB) is not installed and "
+                "downloading is off. Fix in place: tick allow_download on this node and queue again (it downloads "
+                f"once into {torch.hub.get_dir()}), or wire external_depth_map and set depth_backend='external', or "
+                f"copy the repo to {repo} and its midas_v21_small weights to {ckpts}.")
     if not os.path.isdir(os.path.join(repo, "midas")):
         try:                                     # first use: let torch.hub download the repo (the import may fail)
             return torch.hub.load("intel-isl/MiDaS", entry, trust_repo=True)
@@ -6691,6 +6697,8 @@ class DepthPoseCannyCombinedV2:
                         d = np.zeros_like(d)
                     out[i] = d.astype(np.float32)
             return out
+        except _MidasMissing as e:
+            raise RuntimeError("DepthPoseCannyCombinedV2 built_in_midas backend: " + str(e)) from None
         except Exception as e:
             raise RuntimeError(
                 "DepthPoseCannyCombinedV2 built_in_midas backend failed. "
