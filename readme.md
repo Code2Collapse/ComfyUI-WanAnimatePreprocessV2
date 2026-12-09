@@ -53,6 +53,10 @@
 
 ---
 
+## Fix 2026-12-09: MiDaS depth download (Depth Pose Canny Combined)
+
+With `allow_download` ticked, the built-in MiDaS small depth model now downloads and runs on first use. Before, MiDaS's own loader asked an interactive torch.hub question that ComfyUI cannot answer, so the node failed with `EOF when reading a line`. With `allow_download` off and MiDaS missing, the node now gives one plain message that names `MiDaS_small` and the fixes: tick `allow_download`, wire `external_depth_map`, or copy the files into the torch hub folder it names. Defaults are unchanged (downloads stay off).
+
 ## New 2026-12-09: ONNX Runtime diagnostics
 
 Open `http://<your-comfyui>/wapv2/ort/diagnostics` to see which ONNX Runtime providers are installed (for example CUDA or CPU), the order the loader's `provider_fallback = auto` would try them in, and which provider each loaded model really got. If a model fell back to CPU, `fell_back` is `true` for it. The page only reads; it does not load a model.
