@@ -53,6 +53,11 @@
 
 ---
 
+## Fix 2026-12-10: Face Controller 3D fits the screen; ONNX Runtime diagnostics in Settings
+
+- **Face Controller 3D (WanFaceController3DV2)** no longer grows taller than about 960 px at 100 % zoom, so the whole node fits a 1000 px high window. Widening the node still widens it, but past that point the square face canvas stops growing and is centred (it is no longer stretched sideways). Entering or leaving a subgraph now re-fits the node in Nodes 2.0, and closed panels no longer count as content below the node. Your saved node width is kept; the height is still worked out from the width, as before. Inputs, outputs and defaults are unchanged.
+- **Settings > WAPv2 > ONNX Runtime** now shows the ONNX Runtime diagnostics (installed version, available providers, the `provider_fallback = auto` order, and the provider each loaded model got) with a Refresh button. It only reads; it stores no setting and loads no model.
+
 ## Fix 2026-12-09: MiDaS depth download (Depth Pose Canny Combined)
 
 With `allow_download` ticked, the built-in MiDaS small depth model now downloads and runs on first use. Before, MiDaS's own loader asked an interactive torch.hub question that ComfyUI cannot answer, so the node failed with `EOF when reading a line`. With `allow_download` off and MiDaS missing, the node now gives one plain message that names `MiDaS_small` and the fixes: tick `allow_download`, wire `external_depth_map`, or copy the files into the torch hub folder it names. Defaults are unchanged (downloads stay off).

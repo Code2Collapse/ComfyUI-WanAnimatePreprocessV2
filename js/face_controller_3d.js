@@ -269,6 +269,11 @@ const FC3D_CANVAS_VIEW_PX = 200;
 const FC3D_NODE_W = 300;
 const FC3D_MIN_H = 240;          // let the node be made compact
 const FC3D_MAX_H = 1400;         // was 680 — let users drag the node taller without snap-back
+// Viewport fit (L9.493 r2): the whole node (body, graph units) stays at or
+// under this height, so node + title fit a 1000 px viewport at 100 % zoom.
+// Widening the node past the fit point no longer grows it taller: the
+// square face canvas stops growing and is centred instead.
+const FC3D_FIT_NODE_H = 920;
 const FC3D_CTX_SCROLL_MAX = 340;
 /** Per-tab canvas height caps — keeps the default node compact. */
 const FC3D_TAB_CANVAS_PX = { face: 200, expr: 190, gaze: 180, pose: 200, set: 170 };
@@ -454,6 +459,10 @@ function _fc3dEnsureSkinCss() {
 .fc3d-editor-root details > summary { list-style: none; transition: color var(--c2c-dur-fast,120ms) ease; }
 .fc3d-editor-root details > summary:hover { color: var(--c2c-fg, #cdd6f4); }
 .fc3d-editor-root details > summary::-webkit-details-marker { display: none; }
+/* Closed panels: take the body out of layout (it is invisible anyway; the
+   inline display:flex of the bodies needs !important) so it
+   never measures as content outside the node box. */
+.fc3d-editor-root details:not([open]) > :not(summary) { display: none !important; }
 /* Pill chips (expression presets) */
 .fc3d-editor-root .fc3d-chip { border-radius: 999px !important; padding: 3px 11px !important; }
 /* Themed scrollbars inside the editor */
@@ -856,6 +865,11 @@ function buildEditor(node) {
         canvasWrap.style.height = `${side}px`;
         canvasWrap.style.minHeight = `${side}px`;
         canvasWrap.style.maxHeight = `${side}px`;
+        // Square on screen (internal bitmap is side x side): a 100 %-wide
+        // canvas stretched the face horizontally once the node was wider
+        // than the canvas side. Centre it instead.
+        cvs.style.width = `${side}px`;
+        cvs.style.margin = "0 auto";
         if (side === _canvasPx && cvs.width === side) return false;
         _canvasPx = side;
         cvs.width = side;
@@ -1743,7 +1757,16 @@ function buildEditor(node) {
             const minH = activeTab === "set" ? 120 : 48;
             ctxH = Math.min(tabCap, Math.max(minH, panel.scrollHeight + 4));
         }
-        const side = Math.max(CANVAS_MIN_PX, Math.min(CANVAS_MAX_PX, w - 52));
+        let side = Math.max(CANVAS_MIN_PX, Math.min(CANVAS_MAX_PX, w - 52));
+        // Viewport fit: cap the canvas so editor + everything above it
+        // (title, sockets, detection widgets) stays within FC3D_FIT_NODE_H.
+        // Still a pure function of width + tab content (height is never an input).
+        try {
+            const domW = node.widgets?.find?.((x) => x.name === "face_overlay");
+            const fitEditorH = FC3D_FIT_NODE_H - _fc3dEditorTopPx(node) - (domW?.margin ?? 10) - 8;
+            const fitSide = Math.floor(fitEditorH - _CHROME_PX - ctxH - 14 - _editor3dH);
+            if (Number.isFinite(fitSide)) side = Math.max(CANVAS_MIN_PX, Math.min(side, fitSide));
+        } catch (_) {}
         // +14 bottom breathing room: without it the node's border sat ON the
         // context panel's last row (the half-covered "Clear" button report).
         // + _editor3dH: the full-width 3D editor panel (0 when closed).
@@ -1782,6 +1805,22 @@ function buildEditor(node) {
     function _scheduleRelayout() {
         if (_relayoutTimer) clearTimeout(_relayoutTimer);
         _relayoutTimer = setTimeout(() => { _relayoutTimer = 0; _relayout(); }, 40);
+    }
+    // Settle pass after a resize: the viewport-fit cap depends on the editor's
+    // top offset, and Nodes 2.0 reports a transient offset while it reflows
+    // the wider node (measured: 144 px mid-reflow vs 230 px settled), which
+    // left the node ~90 px taller than the fit. Re-derive once the layout has
+    // settled; never while a native corner drag is live (pointerup owns that).
+    // Converges: _relayout only writes the size when the editor height moved > 8 px.
+    let _settleTimer = 0;
+    function _scheduleSettle() {
+        if (_settleTimer) clearTimeout(_settleTimer);
+        _settleTimer = setTimeout(() => {
+            _settleTimer = 0;
+            const cv = app?.canvas;
+            if (cv?.resizing_node === node || cv?.resizingNode === node) { _scheduleSettle(); return; }
+            try { _relayout(); } catch (_) {}
+        }, 150);
     }
 
     // ── Tab switching ───────────────────────────────────────────────
@@ -2549,6 +2588,7 @@ function buildEditor(node) {
             const applied = _applyLayout(nodeW);
             _lastLayoutH = applied;
             try { render(); drawTimeline(); } catch (_) {}
+            _scheduleSettle();
             return applied;
         },
         destroy3D(){
@@ -2860,9 +2900,24 @@ function _fc3dHookCanvasDraw() {
     if (_fc3dCanvasDrawHooked || !app?.canvas?.draw) return;
     _fc3dCanvasDrawHooked = true;
     const origDraw = app.canvas.draw.bind(app.canvas);
-    let _lastScale = -1, _lastCount = -1;
+    let _lastScale = -1, _lastCount = -1, _lastGraph = null;
+    const _resyncGraph = (g) => {
+        for (const n of _fc3dInstances) {
+            if (n.graph !== g) continue;
+            try { n._fc3dHideChrome?.(); n._faceOverlay?._relayout?.(); _fc3dSyncNodeSize(n); } catch (_) {}
+        }
+    };
     app.canvas.draw = function (force, skip_events) {
         const ret = origDraw(force, skip_events);
+        // Entering / leaving a subgraph re-mounts the node (Nodes 2.0) without
+        // any resize event, so the node kept a stale height (measured: body
+        // 680 vs content 990, editor 13 px past the box). Re-derive once the
+        // new graph has mounted. O(1) per draw: one identity compare.
+        const g = app.canvas?.graph;
+        if (g !== _lastGraph) {
+            _lastGraph = g;
+            if (_fc3dInstances.size) { setTimeout(() => _resyncGraph(g), 300); setTimeout(() => _resyncGraph(g), 900); }
+        }
         const count = _fc3dInstances.size;
         if (count) {
             const scale = app.canvas?.ds?.scale ?? 1;
