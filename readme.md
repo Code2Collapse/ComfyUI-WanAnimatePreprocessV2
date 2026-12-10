@@ -1139,3 +1139,7 @@ past the node edge: it shrinks to the panel and ends the text with "...". The fu
 Node panels from this pack were checked in both renderers, light and dark themes, two display scales and three zoom
 levels. Dim text, badges and chips now reach the WCAG contrast of 4.5:1, and the C2C colours apply wherever a panel is
 shown. Saved workflows are unchanged.
+
+## Fix 2026-12-10: settings read fresh
+
+- The "Never download models" setting: two quick saves of the settings file that carry the same file time are both picked up, instead of the first one sticking.
