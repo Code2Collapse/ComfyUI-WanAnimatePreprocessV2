@@ -4,6 +4,16 @@ import cv2
 import numpy as np
 from typing import List
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def box_convert_simple(box, convert_type='xyxy2xywh'):
     if convert_type == 'xyxy2xywh':
         return [box[0], box[1], box[2] - box[0], box[3] - box[1]]
@@ -721,6 +731,7 @@ def _gaussian_blur(heatmaps, kernel=11):
     height = heatmaps.shape[2]
     width = heatmaps.shape[3]
     for i in range(batch_size):
+        _c2c_interrupt_check()  # L9.525 Stop button
         for j in range(num_joints):
             origin_max = np.max(heatmaps[i, j])
             dr = np.zeros((height + 2 * border, width + 2 * border),

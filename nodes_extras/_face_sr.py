@@ -44,6 +44,16 @@ from typing import Optional, Tuple
 
 import numpy as np
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 logger = logging.getLogger("WanAnimateV2.FaceSR")
 
 #: Interocular floor from HeadsUp! (arXiv:2510.09924) — faces below this were
@@ -104,6 +114,7 @@ def temporal_flicker(frames: np.ndarray) -> float:
         return 0.0
     det = []
     for f in frames:
+        _c2c_interrupt_check()  # L9.525 Stop button
         u8, _ = _to_u8(f)
         g = cv2.cvtColor(u8, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
         det.append(_detail_layer(g))

@@ -57,6 +57,16 @@ from typing import Any, Dict, List, Optional, Tuple
 from . import _interrupt_check as _IC
 from ._is_changed_util import hash_args_and_kwargs
 from . import _curve_export as _CE
+
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
 script_directory = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------
@@ -6505,6 +6515,7 @@ class DepthPoseCannyCombinedV2:
             if colorize:
                 out = np.zeros((depth_2d.shape[0], target_h, target_w, 3), dtype=np.float32)
                 for i in range(depth_2d.shape[0]):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     u8 = (np.clip(depth_2d[i], 0.0, 1.0) * 255.0).astype(np.uint8)
                     col = cv2.applyColorMap(u8, cv2.COLORMAP_INFERNO)
                     col_rgb = cv2.cvtColor(col, cv2.COLOR_BGR2RGB)
@@ -6562,11 +6573,13 @@ class DepthPoseCannyCombinedV2:
             if autocast_ok:
                 with torch.autocast("cuda", dtype=dtype):
                     for img in images_t:
+                        _c2c_interrupt_check()  # L9.525 Stop button
                         d = model(img.unsqueeze(0).to(device))
                         d = (d - d.min()) / (d.max() - d.min() + 1e-8)
                         out.append(d.detach().float().cpu())
             else:
                 for img in images_t:
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     d = model(img.unsqueeze(0).to(device))
                     d = (d - d.min()) / (d.max() - d.min() + 1e-8)
                     out.append(d.detach().float().cpu())
@@ -6662,6 +6675,7 @@ class DepthPoseCannyCombinedV2:
         depth_list = []
         with torch.inference_mode():
             for i in range(rgb.size(0)):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 rgb_i = rgb[i].unsqueeze(0).to(device, dtype=dtype)
                 rgb_i = transform(rgb_i)
                 pred = model.infer(rgb_i, f_px=None)
@@ -6707,6 +6721,7 @@ class DepthPoseCannyCombinedV2:
             out = np.zeros((B, H, W), dtype=np.float32)
             with torch.inference_mode():
                 for i in range(B):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     u8 = (np.clip(images_np[i], 0.0, 1.0) * 255.0).astype(np.uint8)
                     inp = transform(u8).to(device)
                     pred = midas(inp)
@@ -6743,6 +6758,7 @@ class DepthPoseCannyCombinedV2:
         B, H, W = depth_2d.shape
         out = np.zeros((B, H, W, 3), dtype=np.float32)
         for i in range(B):
+            _c2c_interrupt_check()  # L9.525 Stop button
             d = depth_2d[i].astype(np.float32)
             # Scharr is more accurate than Sobel for small kernels
             gx = cv2.Scharr(d, cv2.CV_32F, 1, 0) * float(strength)
@@ -6839,6 +6855,7 @@ class DepthPoseCannyCombinedV2:
         B = images_np.shape[0]
         out = np.zeros((B, target_h, target_w, 3), dtype=np.float32)
         for i in range(B):
+            _c2c_interrupt_check()  # L9.525 Stop button
             u8 = (np.clip(images_np[i], 0.0, 1.0) * 255.0).astype(np.uint8)
             gray = cv2.cvtColor(u8, cv2.COLOR_RGB2GRAY)
             edges = cv2.Canny(gray, int(t1), int(t2), apertureSize=int(aperture))

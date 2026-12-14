@@ -42,6 +42,16 @@ import torch
 from .._is_changed_util import hash_args_and_kwargs
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
+
 def _draw_gradient_disc(canvas: np.ndarray, cx: int, cy: int, r: int,
                         color_outer: tuple[float, float, float],
                         color_inner: tuple[float, float, float] = (1.0, 1.0, 1.0)):
@@ -243,6 +253,7 @@ class WanIrisControlNetV2:
         out_frames = []
         out_masks = []
         for i in range(n_frames):
+            _c2c_interrupt_check()  # L9.525 Stop button
             if reference_image is not None and i < reference_image.shape[0]:
                 base = reference_image[i].detach().cpu().numpy().astype(np.float32).copy()
                 if overlay_alpha < 1.0:

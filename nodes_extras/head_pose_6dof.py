@@ -53,6 +53,16 @@ import torch
 from .._is_changed_util import hash_args_and_kwargs
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
+
 # Canonical 3D model points (iBUG-68 indices, mm)
 _LM_INDICES = [30, 8, 36, 45, 39, 42, 48, 54, 6, 10, 27, 0, 16, 33]
 _MODEL_3D = np.array([
@@ -226,6 +236,7 @@ class WanHeadPose6DoFV2:
         first_valid = None
         last_valid = None
         for i in range(max(B, len(frames))):
+            _c2c_interrupt_check()  # L9.525 Stop button
             entry = frames[i] if i < len(frames) else None
             pts = _extract_frame_landmarks(entry, W, H) if entry is not None else None
             res = _solve_pnp_one_frame(pts, camera_matrix) if pts is not None else None

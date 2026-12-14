@@ -53,6 +53,10 @@
 
 ---
 
+## Fix 2026-12-14: Stop button reaches long frame loops (L9.525)
+
+The Stop button now ends long per-frame work promptly: depth backends (MiDaS, Depth Anything V2, Depth Pro) and the canny / normal / colourised depth passes of Depth Pose Canny Combined, SH lighting transfer, NLF 3D pose refine, ETH-XGaze gaze, iris ControlNet, 6-DoF head pose, face-SR flicker measure and the pose heat-map blur. Results are unchanged (bit-identical outputs measured before/after).
+
 ## Fix 2026-12-10: Face Controller 3D fits the screen; ONNX Runtime diagnostics in Settings
 
 - **Face Controller 3D (WanFaceController3DV2)** no longer grows taller than about 960 px at 100 % zoom, so the whole node fits a 1000 px high window. Widening the node still widens it, but past that point the square face canvas stops growing and is centred (it is no longer stretched sideways). Entering or leaving a subgraph now re-fits the node in Nodes 2.0, and closed panels no longer count as content below the node. Your saved node width is kept; the height is still worked out from the width, as before. Inputs, outputs and defaults are unchanged.

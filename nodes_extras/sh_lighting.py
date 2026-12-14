@@ -44,6 +44,16 @@ import torch
 
 from .._is_changed_util import hash_args_and_kwargs
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 # SH basis (real-valued, L=2, 9 components)
 # Coefficients from Ramamoorthi & Hanrahan 2001
 _C0 = 0.282095          # Y_00
@@ -219,6 +229,7 @@ class WanSHLightingTransferV2:
         coeffs_log = []
 
         for i in range(B):
+            _c2c_interrupt_check()  # L9.525 Stop button
             si = src_img[i]
             sn_rgb = src_nrm[i]
             sn = _decode_normals(sn_rgb)

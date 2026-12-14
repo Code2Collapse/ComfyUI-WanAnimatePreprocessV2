@@ -46,6 +46,16 @@ except ImportError:  # pragma: no cover - module run outside the package
 
 import numpy as np
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 log = logging.getLogger(__name__)
 
 # OpenPose-18 ← SMPL-X canonical body joint indices (confident subset).
@@ -278,6 +288,7 @@ class WanPose3DRefineNLFV2:
             drawn_updated = 0
 
             for fi in range(min(F, len(metas))):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 meta = metas[fi]
                 kb = _get_kb(meta)
                 if kb is None:

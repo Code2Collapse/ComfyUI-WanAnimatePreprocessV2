@@ -63,6 +63,16 @@ try:
 except Exception:                              # ComfyUI not in path (tests)
     folder_paths = None
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 log = logging.getLogger(__name__)
 
 
@@ -636,6 +646,7 @@ class WanGazeETHXGazeV2:
         # 2) Batched inference.
         n_pred = 0
         for i0 in range(0, len(crops), b):
+            _c2c_interrupt_check()  # L9.525 Stop button
             batch = crops[i0:i0 + b]
             if not batch:
                 break
