@@ -16,28 +16,28 @@ const CSS = `
 :root,
 .c2c-ui,
 .c2c-ui-editor {
-  --cu-ground: var(--c2c-bg3, #07081a);
-  --cu-sunken: var(--c2c-bg2, #0a0b20);
-  --cu-panel: var(--c2c-panelBg, #1e1f47);
-  --cu-raised: var(--c2c-surface0, #1e1f47);
-  --cu-edge: var(--c2c-surface1, #2e2c61);
-  --cu-edge-strong: var(--c2c-surface2, #3b3a68);
-  --cu-ink: var(--c2c-fg, #eceaf8);
-  --cu-ink-soft: var(--c2c-sub, #bab7db);
-  --cu-ink-dim: var(--c2c-dim, #9c99cc);   /* >= 4.5:1 on every night surface up to --cu-edge (L9.321 R3) */
-  --cu-accent: var(--c2c-mauve, #b494ff);
-  --cu-accent-hover: var(--c2c-accentLink, #c0aaff);
-  --cu-on-accent: var(--c2c-bg3, #07081a);
-  --cu-ok: var(--c2c-ok, #7fe0ab);
-  --cu-warn: var(--c2c-yellow, #f3d288);
-  --cu-danger: var(--c2c-red, #ff4d6a);
-  --cu-series-1: var(--c2c-mauve, #b494ff);
-  --cu-series-2: #76dccb;
-  --cu-series-3: var(--c2c-yellow, #f3d288);
-  --cu-series-4: var(--c2c-red, #f27a92);
-  --cu-series-5: #7fd4f2;
-  --cu-series-6: var(--c2c-ok, #8ee09d);
-  /* Nightcall Crimson (2026-12-03): system font stacks only - no web-font downloads */
+  --cu-ground: var(--c2c-bg3, #030206);
+  --cu-sunken: var(--c2c-bg2, #05040a);
+  --cu-panel: var(--c2c-panelBg, #0e0b18);
+  --cu-raised: var(--c2c-surface0, #120e1e);
+  --cu-edge: var(--c2c-surface1, #211936);
+  --cu-edge-strong: var(--c2c-surface2, #2f244a);
+  --cu-ink: var(--c2c-fg, #ece9f6);
+  --cu-ink-soft: var(--c2c-sub, #b4acc9);
+  --cu-ink-dim: var(--c2c-dim, #8e86a8);
+  --cu-accent: var(--c2c-mauve, #a855f7);
+  --cu-accent-hover: var(--c2c-accentLink, #c084fc);
+  --cu-on-accent: var(--c2c-bg3, #030206);
+  --cu-ok: var(--c2c-ok, #6ec99b);
+  --cu-warn: var(--c2c-yellow, #c9a86a);
+  --cu-danger: var(--c2c-red, #ff2a4b);
+  --cu-series-1: var(--c2c-mauve, #a855f7);
+  --cu-series-2: #7c3aed;
+  --cu-series-3: var(--c2c-red, #ff2a4b);
+  --cu-series-4: #c084fc;
+  --cu-series-5: #8e7cc3;
+  --cu-series-6: var(--c2c-ok, #6ec99b);
+  /* Lone Wolf Obsidian (2026-12-14): system font stacks only - no web-font downloads */
   --cu-font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
   --cu-font-mono: 'Cascadia Mono', 'JetBrains Mono', Consolas, ui-monospace, monospace;
 }
@@ -134,14 +134,14 @@ const CSS = `
    a solid violet block - filled violet across every node read as "all purple".
    The full-screen editor keeps the filled Save: one strong action per screen. */
 .c2c-ui:not(.c2c-ui-editor) .c2c-ui-btn--primary {
-  background: linear-gradient(180deg, #1c1d47, #121332);
-  border-color: color-mix(in srgb, var(--cu-accent) 75%, transparent);
-  color: #e6ddff;
+  background: linear-gradient(180deg, #171128, #0c0816);
+  border-color: color-mix(in srgb, var(--cu-accent) 72%, transparent);
+  color: #ede4ff;
   box-shadow: 0 0 14px -6px var(--cu-accent), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .c2c-ui:not(.c2c-ui-editor) .c2c-ui-btn--primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #26275c, #17183f);
-  border-color: var(--cu-accent);
+  background: linear-gradient(180deg, #24193d, #130d24);
+  border-color: var(--cu-danger, #ff2a4b);
   color: #ffffff;
 }
 
@@ -872,6 +872,39 @@ const CSS = `
   display: flex;
   flex-direction: column;
   background: var(--cu-ground);
+  transition: box-shadow 0.16s ease, border-radius 0.16s ease;
+}
+
+.c2c-ui-editor.c2c-ui-editor-overlay.c2c-ui-editor--floating {
+  border: 1px solid var(--cu-edge-strong);
+  border-radius: 10px;
+  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.72), 0 0 0 1px color-mix(in srgb, var(--cu-accent) 22%, transparent);
+  overflow: hidden;
+}
+
+.c2c-ui-editor.c2c-ui-editor-overlay.c2c-ui-editor--shaded {
+  height: auto !important;
+  min-height: 0 !important;
+  border: 1px solid var(--cu-accent);
+  border-radius: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.c2c-ui-editor.c2c-ui-editor--shaded .c2c-ui-editor__body,
+.c2c-ui-editor.c2c-ui-editor--shaded .c2c-ui-editor__footer,
+.c2c-ui-editor.c2c-ui-editor--shaded .c2c-ui-editor__resize {
+  display: none !important;
+}
+
+.c2c-ui-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--c2c-z-modal, 10000) - 1);
+  background: rgba(6, 7, 12, 0.56);
+  backdrop-filter: blur(2px);
+}
+.c2c-ui-editor-backdrop[hidden] {
+  display: none;
 }
 
 .c2c-ui-editor .c2c-ui-editor__header {
@@ -882,6 +915,69 @@ const CSS = `
   background: var(--cu-panel);
   border-bottom: 1px solid var(--cu-edge);
   flex-shrink: 0;
+  user-select: none;
+}
+.c2c-ui-editor.c2c-ui-editor--floating .c2c-ui-editor__header,
+.c2c-ui-editor.c2c-ui-editor--shaded .c2c-ui-editor__header {
+  cursor: grab;
+}
+.c2c-ui-editor.c2c-ui-editor--dragging .c2c-ui-editor__header {
+  cursor: grabbing;
+}
+
+.c2c-ui-editor .c2c-ui-editor__win-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--cu-sunken);
+  border: 1px solid var(--cu-edge);
+  margin-right: 4px;
+}
+.c2c-ui-editor .c2c-ui-editor__win-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cu-ink-soft);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.c2c-ui-editor .c2c-ui-editor__win-btn:hover {
+  background: color-mix(in srgb, var(--cu-accent) 18%, transparent);
+  color: var(--cu-ink);
+}
+.c2c-ui-editor .c2c-ui-editor__win-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--cu-accent) 28%, transparent);
+  color: var(--cu-ink);
+  font-weight: 600;
+}
+
+.c2c-ui-editor .c2c-ui-editor__resize {
+  position: absolute;
+  z-index: 4;
+}
+.c2c-ui-editor .c2c-ui-editor__resize--n  { top: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--s  { bottom: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--e  { right: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--w  { left: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.c2c-ui-editor .c2c-ui-editor__resize--se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.c2c-ui-editor:not(.c2c-ui-editor--floating) .c2c-ui-editor__resize {
+  display: none;
+}
+
+.c2c-ui-editor .c2c-ui-editor__left:empty,
+.c2c-ui-editor .c2c-ui-editor__right:empty {
+  display: none;
 }
 
 .c2c-ui-editor .c2c-ui-editor__brand {
@@ -1060,6 +1156,72 @@ const CSS = `
 .c2c-ui-objlist__eye { flex: none; width: 22px; height: 20px; padding: 0; border: 0; border-radius: 4px;
   background: transparent; color: var(--cu-ink-soft); cursor: pointer; }
 .c2c-ui-objlist__eye:hover { color: var(--cu-ink); background: color-mix(in srgb, var(--cu-ink) 8%, transparent); }
+
+/* Studio Window v2: live busy/progress strip, actionable error banner, track health, accessibility focus rings */
+.c2c-ui-editor__busy {
+  display: flex; align-items: center; gap: 10px; padding: 5px 14px; flex: none;
+  background: color-mix(in srgb, var(--cu-sunken) 94%, var(--cu-accent));
+  border-bottom: 1px solid color-mix(in srgb, var(--cu-accent) 42%, var(--cu-edge));
+  font: 600 11px/1.3 var(--cu-font-mono); color: var(--cu-ink);
+}
+.c2c-ui-editor__busy[hidden] { display: none; }
+.c2c-ui-editor__busy-track {
+  flex: 1 1 auto; height: 4px; border-radius: 99px; overflow: hidden;
+  background: color-mix(in srgb, var(--cu-edge) 75%, transparent);
+}
+.c2c-ui-editor__busy-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, var(--cu-accent), color-mix(in srgb, var(--cu-accent) 60%, #fff));
+  transition: width 0.12s linear;
+}
+.c2c-ui-editor__busy-text { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cu-ink-soft); }
+.c2c-ui-editor__stop {
+  flex: none; padding: 2px 10px; border-radius: 5px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--cu-danger) 75%, transparent);
+  background: color-mix(in srgb, var(--cu-danger) 20%, var(--cu-sunken));
+  color: #ffd5dc; font: 600 10.5px/1.3 var(--cu-font-ui);
+}
+.c2c-ui-editor__stop:hover { background: color-mix(in srgb, var(--cu-danger) 35%, var(--cu-sunken)); color: #fff; }
+.c2c-ui-editor__error {
+  display: flex; align-items: center; gap: 10px; padding: 7px 14px; flex: none;
+  background: color-mix(in srgb, var(--cu-danger) 16%, var(--cu-sunken));
+  border-bottom: 1px solid color-mix(in srgb, var(--cu-danger) 55%, var(--cu-edge));
+  font: 500 11.5px/1.35 var(--cu-font-ui); color: #ffd9df;
+}
+.c2c-ui-editor__error[hidden] { display: none; }
+.c2c-ui-editor__error-msg { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.c2c-ui-editor__error-fix {
+  flex: none; padding: 3px 10px; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--cu-accent); background: color-mix(in srgb, var(--cu-accent) 24%, var(--cu-sunken));
+  color: var(--cu-ink); font: 600 11px/1.2 var(--cu-font-ui);
+}
+.c2c-ui-editor__error-fix:hover { background: var(--cu-accent); color: var(--cu-on-accent); }
+.c2c-ui-editor__error-close {
+  flex: none; width: 22px; height: 22px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--cu-ink-soft); cursor: pointer; font-size: 14px; line-height: 1;
+}
+.c2c-ui-editor__error-close:hover { background: color-mix(in srgb, var(--cu-ink) 12%, transparent); color: var(--cu-ink); }
+.c2c-ui-health {
+  display: flex; align-items: stretch; gap: 1px; height: 10px; width: 100%; padding: 1px;
+  border-radius: 4px; background: var(--cu-ground); border: 1px solid var(--cu-edge); overflow: hidden;
+  cursor: pointer;
+}
+.c2c-ui-health__cell { flex: 1 1 0; min-width: 1px; border-radius: 1px; opacity: 0.9; transition: opacity 0.1s; }
+.c2c-ui-health__cell:hover { opacity: 1; filter: brightness(1.25); }
+.c2c-ui-health__cell.is-good { background: #3dd68c; }
+.c2c-ui-health__cell.is-warn { background: #f2b84b; }
+.c2c-ui-health__cell.is-bad  { background: #ff3b5c; }
+.c2c-ui-health__cell.is-empty { background: color-mix(in srgb, var(--cu-ink-dim) 28%, transparent); }
+.c2c-ui-health__cell.is-cur { outline: 1px solid #fff; opacity: 1; }
+.c2c-ui-editor .c2c-ui-row.is-fix-highlight {
+  border-radius: 6px; padding: 3px 6px; margin: -3px -6px;
+  background: color-mix(in srgb, var(--cu-accent) 18%, transparent);
+  box-shadow: 0 0 0 1px var(--cu-accent);
+}
+.c2c-ui-editor button:focus-visible,
+.c2c-ui-editor .c2c-ui-editor__win-btn:focus-visible,
+.c2c-ui-editor .c2c-ui-pill:focus-visible {
+  outline: 2px solid var(--cu-accent); outline-offset: 2px;
+}
 `;
 
 /** Inject scoped C2C UI styles once per page. */
