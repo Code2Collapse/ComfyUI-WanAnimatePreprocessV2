@@ -15,6 +15,13 @@
 
 export function setWidgetVisible(widget, visible) {
     if (!widget) return;
+    if (widget.__c2cCard && !widget.__c2cCard.disposed) {
+        widget.__c2cWanted = !!visible;
+        if (visible) delete widget.__mec_hidden;
+        else widget.__mec_hidden = true;
+        widget.__c2cCard.refreshSoon?.();
+        return;
+    }
     if (visible) {
         if ("__mec_origType" in widget) {
             const t = widget.__mec_origType;
