@@ -40,75 +40,117 @@ const STYLE_ID = "c2c-ui-widget-card-v1";
 
 const CSS = `
 .c2c-card{position:relative;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:${ROW_GAP}px;
-  padding:${CARD_PAD}px 8px;overflow:hidden;border-radius:8px;background:var(--cu-sunken);
-  border:1px solid color-mix(in srgb,var(--cu-edge) 70%,transparent);font:12px/1.3 var(--cu-font-ui);
-  color:var(--cu-ink-soft);--cw-accent:var(--c2c-node-stripe,var(--cu-accent));pointer-events:none}
+  padding:${CARD_PAD + 1}px 8px;overflow:hidden;border-radius:8px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--cu-sunken) 92%,#000) 0%,var(--cu-sunken) 100%);
+  border:1px solid color-mix(in srgb,var(--cu-edge) 78%,transparent);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 38%,transparent),inset 0 2px 10px rgba(0,0,0,.32);
+  font:12px/1.3 var(--cu-font-ui);color:var(--cu-ink-soft);--cw-accent:var(--c2c-node-stripe,var(--cu-accent));pointer-events:none}
 .c2c-card *{box-sizing:border-box}
-.c2c-card__row{display:grid;grid-template-columns:minmax(64px,34%) 1fr;align-items:center;column-gap:8px;
-  height:${ROW_HEIGHT}px;flex:none;pointer-events:auto}
+.c2c-card__row{display:grid;grid-template-columns:minmax(68px,36%) 1fr;align-items:center;column-gap:8px;
+  height:${ROW_HEIGHT}px;padding:0 3px;margin:0 -3px;border-radius:5px;flex:none;pointer-events:auto;
+  transition:background .12s ease}
+.c2c-card__row:hover{background:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 7%,transparent)}
+.c2c-card__row:hover .c2c-card__label{color:var(--cu-ink)}
 .c2c-card__row.has-hint{height:${ROW_HEIGHT + HINT_HEIGHT}px;grid-template-rows:${ROW_HEIGHT}px ${HINT_HEIGHT}px}
 .c2c-card__row[hidden],.c2c-card__section[hidden],.c2c-card__group[hidden]{display:none}
 .c2c-card__label{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--cu-ink-soft);font-size:11px;
-  user-select:none;cursor:default}
+  font-weight:500;letter-spacing:.01em;user-select:none;cursor:default;transition:color .12s ease}
 .c2c-card__hint{grid-column:1 / -1;font-size:10px;line-height:${HINT_HEIGHT}px;color:var(--cu-ink-dim);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
 .c2c-card__ctl{display:flex;align-items:center;gap:6px;min-width:0;height:${ROW_HEIGHT}px}
 .c2c-card__row.is-linked .c2c-card__ctl{opacity:.45;pointer-events:none}
 .c2c-card__row.is-linked .c2c-card__label::after{content:" ← wired";color:var(--cw-accent);font-size:10px}
 .c2c-card__section{height:${SECTION_HEIGHT}px;flex:none;display:flex;align-items:flex-end;gap:8px;
-  color:var(--cu-ink-dim);font:600 10px/1 var(--cu-font-mono);letter-spacing:.08em;text-transform:uppercase;
-  user-select:none}
-.c2c-card__section::after{content:"";flex:1;height:1px;margin-bottom:4px;background:var(--cu-edge)}
-.c2c-card__group{height:${GROUP_HEIGHT}px;flex:none;display:flex;align-items:center;gap:6px;padding:0 4px;
-  border:1px solid transparent;border-radius:5px;background:transparent;color:var(--cu-ink-dim);
+  color:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 72%,var(--cu-ink-dim));
+  font:600 9.5px/1 var(--cu-font-mono);letter-spacing:.1em;text-transform:uppercase;user-select:none}
+.c2c-card__section::after{content:"";flex:1;height:1px;margin-bottom:4px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 40%,var(--cu-edge)),transparent)}
+.c2c-card__group{height:${GROUP_HEIGHT}px;flex:none;display:flex;align-items:center;gap:6px;padding:0 7px;margin-top:2px;
+  border:1px solid color-mix(in srgb,var(--cu-edge) 60%,transparent);border-radius:5px;
+  background:color-mix(in srgb,var(--cu-raised) 55%,transparent);color:var(--cu-ink-soft);
   font:600 10px/1 var(--cu-font-mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
-  text-align:left;pointer-events:auto}
-.c2c-card__group:hover{color:var(--cu-ink)}
-.c2c-card__group .glyph{display:inline-block;width:10px;transition:transform .12s}
+  text-align:left;pointer-events:auto;transition:border-color .12s ease,background .12s ease,color .12s ease}
+.c2c-card__group:hover{color:var(--cu-ink);border-color:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 55%,var(--cu-edge));
+  background:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 10%,var(--cu-raised))}
+.c2c-card__group .glyph{display:inline-block;width:10px;color:var(--cw-accent,var(--cu-accent));transition:transform .14s ease}
 .c2c-card__group[aria-expanded="true"] .glyph{transform:rotate(90deg)}
-.c2c-card__group .count{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--cu-ink-dim)}
+.c2c-card__group .count{margin-left:auto;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;font-size:9.5px;
+  background:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 16%,transparent);color:var(--cu-ink-soft)}
 .c2c-card button:focus-visible,.c2c-card select:focus-visible,.c2c-card input:focus-visible{outline:2px solid var(--cw-accent);
   outline-offset:1px}
 .c2c-scrub{position:relative;display:flex;flex:1 1 0;min-width:0;height:22px;border:1px solid var(--cu-edge);
   border-radius:5px;background:var(--cu-ground);overflow:hidden;color:var(--cu-ink);
-  font:500 12px var(--cu-font-mono);font-variant-numeric:tabular-nums}
-.c2c-scrub:focus-within{border-color:var(--cw-accent,var(--cu-accent))}
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.45);
+  font:500 11.5px var(--cu-font-mono);font-variant-numeric:tabular-nums;transition:border-color .12s ease}
+.c2c-scrub:hover{border-color:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 52%,var(--cu-edge))}
+.c2c-scrub:focus-within{border-color:var(--cw-accent,var(--cu-accent));box-shadow:0 0 0 1px color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 35%,transparent)}
 .c2c-scrub.is-invalid{border-color:var(--cu-danger)}
 .c2c-scrub__fill{position:absolute;left:0;top:0;bottom:0;pointer-events:none;
-  background:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 26%,transparent);
-  border-right:1px solid color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 70%,transparent)}
-.c2c-scrub>.c2c-scrub__input{position:relative;flex:1 1 auto;min-width:0;width:100%;height:100%;border:0;padding:0 4px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 16%,transparent),
+    color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 36%,transparent));
+  border-right:1.5px solid color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 85%,transparent)}
+.c2c-scrub>.c2c-scrub__input{position:relative;flex:1 1 auto;min-width:0;width:100%;height:100%;border:0;padding:0 5px;
   margin:0;background:transparent;color:inherit;text-align:center;cursor:ew-resize;user-select:none;font:inherit;
   outline:none;border-radius:0}
 .c2c-scrub.is-editing>.c2c-scrub__input{cursor:text;user-select:text;background:var(--cu-sunken)}
 .c2c-scrub.is-editing>.c2c-scrub__fill{display:none}
 .c2c-scrub>.c2c-scrub__unit{position:relative;flex:none;align-self:center;padding:0 4px 0 1px;color:var(--cu-ink-dim);
-  font:600 10px var(--cu-font-ui);letter-spacing:.04em;user-select:none;pointer-events:none}
+  font:600 9.5px var(--cu-font-ui);letter-spacing:.04em;user-select:none;pointer-events:none}
 .c2c-scrub>.c2c-scrub__step{position:relative;flex:none;width:15px;display:flex;flex-direction:column;
-  border-left:1px solid var(--cu-edge);background:var(--cu-raised)}
+  border-left:1px solid var(--cu-edge);background:color-mix(in srgb,var(--cu-raised) 80%,transparent)}
 .c2c-scrub>.c2c-scrub__step>button{flex:1 1 0;min-height:0;border:0;background:transparent;color:var(--cu-ink-soft);
-  cursor:pointer;padding:0;margin:0;display:grid;place-items:center;border-radius:0}
+  cursor:pointer;padding:0;margin:0;display:grid;place-items:center;border-radius:0;transition:color .1s,background .1s}
 .c2c-scrub>.c2c-scrub__step>button:hover{color:var(--cw-accent,var(--cu-accent));background:var(--cu-panel)}
-.c2c-card__seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;height:22px;padding:2px;
-  border:1px solid var(--cu-edge);border-radius:5px;background:var(--cu-ground)}
-.c2c-card__seg button{min-width:0;border:0;border-radius:3px;padding:0 3px;background:transparent;
-  color:var(--cu-ink-soft);font:600 11px/1 var(--cu-font-ui);cursor:pointer;white-space:nowrap;overflow:hidden;
-  text-overflow:ellipsis}
-.c2c-card__seg button:hover{color:var(--cu-ink)}
-.c2c-card__seg button[aria-checked="true"]{background:var(--cw-accent,var(--cu-accent));color:var(--cu-on-accent)}
+.c2c-card__seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;height:22px;padding:2px;gap:2px;
+  border:1px solid var(--cu-edge);border-radius:5px;background:var(--cu-ground);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.c2c-card__seg button{min-width:0;border:0;border-radius:3px;padding:0 4px;background:transparent;
+  color:var(--cu-ink-soft);font:600 10.5px/1 var(--cu-font-ui);cursor:pointer;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;transition:background .12s,color .12s,box-shadow .12s}
+.c2c-card__seg button:hover{color:var(--cu-ink);background:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 14%,transparent)}
+.c2c-card__seg button[aria-checked="true"]{background:var(--cw-accent,var(--cu-accent));color:var(--cu-on-accent);
+  box-shadow:0 1px 4px color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 45%,transparent)}
 .c2c-card__select{width:100%;height:22px;padding:0 22px 0 7px;border:1px solid var(--cu-edge);border-radius:5px;
-  background:var(--cu-ground);color:var(--cu-ink);font:500 12px var(--cu-font-ui);cursor:pointer;min-width:0;
-  text-overflow:ellipsis;appearance:none;-webkit-appearance:none;
+  background:var(--cu-ground);color:var(--cu-ink);font:500 11.5px var(--cu-font-ui);cursor:pointer;min-width:0;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.4);text-overflow:ellipsis;appearance:none;-webkit-appearance:none;
   background-image:linear-gradient(45deg,transparent 50%,var(--cu-ink-soft) 50%),linear-gradient(135deg,var(--cu-ink-soft) 50%,transparent 50%);
-  background-position:calc(100% - 12px) 9px,calc(100% - 8px) 9px;background-size:4px 4px;background-repeat:no-repeat}
+  background-position:calc(100% - 12px) 9px,calc(100% - 8px) 9px;background-size:4px 4px;background-repeat:no-repeat;
+  transition:border-color .12s ease}
+.c2c-card__select:hover{border-color:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 52%,var(--cu-edge))}
 .c2c-card__select option{background:var(--cu-panel);color:var(--cu-ink)}
 .c2c-card__text{width:100%;height:22px;padding:0 7px;border:1px solid var(--cu-edge);border-radius:5px;
-  background:var(--cu-ground);color:var(--cu-ink);font:12px var(--cu-font-mono);min-width:0;cursor:default;
-  text-overflow:ellipsis}
+  background:var(--cu-ground);color:var(--cu-ink);font:11.5px var(--cu-font-mono);min-width:0;cursor:default;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.4);text-overflow:ellipsis;transition:border-color .12s ease}
+.c2c-card__text:hover{border-color:color-mix(in srgb,var(--cw-accent,var(--cu-accent)) 45%,var(--cu-edge))}
 .c2c-card__text[readonly]{user-select:none}
 .c2c-card__text:not([readonly]){cursor:text;border-color:var(--cw-accent,var(--cu-accent));background:var(--cu-sunken)}
 .c2c-card__text::placeholder{color:var(--cu-ink-dim);font-style:italic}
 .c2c-card__corner{position:absolute;top:2px;right:4px;pointer-events:auto}
+.c2c-card__live{display:flex;align-items:center;gap:6px;margin-top:2px;padding:2px 6px;border-radius:4px;
+  background:color-mix(in srgb,var(--cu-ground) 85%,transparent);border:1px solid color-mix(in srgb,var(--cu-edge) 50%,transparent);
+  font:600 9.5px/1.2 var(--cu-font-mono);color:var(--cu-ink-dim);letter-spacing:.03em;pointer-events:none}
+.c2c-card__live[hidden]{display:none}
+.c2c-card__live-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--cw-accent,var(--cu-accent))}
+.c2c-card__live.is-ok .c2c-card__live-dot{background:#7fe0ab}
+.c2c-card__live.is-err .c2c-card__live-dot{background:#ff2a4b}
+.c2c-card__live.is-run .c2c-card__live-dot{background:var(--cw-accent,var(--cu-accent));box-shadow:0 0 6px var(--cw-accent,var(--cu-accent))}
+.c2c-card__live-bar{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--cu-edge) 60%,transparent);overflow:hidden}
+.c2c-card__live-fill{height:100%;width:0%;background:var(--cw-accent,var(--cu-accent));transition:width .12s linear}
+.c2c-sections-bar{gap:4px !important;padding:4px 6px !important;border-radius:7px;
+  background:color-mix(in srgb,var(--cu-sunken,#0d0d14) 88%,transparent);
+  border:1px solid color-mix(in srgb,var(--cu-edge,#2b2c3d) 65%,transparent);
+  font:600 10px/1.3 var(--cu-font-mono,monospace) !important;letter-spacing:.03em}
+.c2c-sections-bar .c2c-section-chip{border-radius:5px !important;padding:2px 7px !important;
+  border:1px solid color-mix(in srgb,var(--cu-edge,#2b2c3d) 85%,transparent) !important;
+  background:color-mix(in srgb,var(--cu-raised,#161724) 80%,transparent) !important;
+  color:var(--cu-ink-soft,#b8bbd4) !important;transition:border-color .12s ease,background .12s ease,color .12s ease}
+.c2c-sections-bar .c2c-section-chip:hover{color:var(--cu-ink,#f2f3fb) !important;
+  border-color:color-mix(in srgb,var(--c2c-node-stripe,var(--cu-accent,#ff2a4b)) 55%,var(--cu-edge,#2b2c3d)) !important;
+  background:color-mix(in srgb,var(--c2c-node-stripe,var(--cu-accent,#ff2a4b)) 14%,var(--cu-raised,#161724)) !important}
+.c2c-sections-bar .c2c-section-chip[aria-expanded="true"]{
+  color:var(--cu-ink,#f6f7ff) !important;
+  border-color:color-mix(in srgb,var(--c2c-node-stripe,var(--cu-accent,#ff2a4b)) 75%,transparent) !important;
+  background:color-mix(in srgb,var(--c2c-node-stripe,var(--cu-accent,#ff2a4b)) 26%,var(--cu-sunken,#0d0d14)) !important;
+  box-shadow:0 0 8px color-mix(in srgb,var(--c2c-node-stripe,var(--cu-accent,#ff2a4b)) 25%,transparent)}
 `;
 
 export function ensureCardStyles() {
@@ -190,8 +232,28 @@ const el = (tag, cls = "", text) => {
     return n;
 };
 const findWidget = (node, name) => node.widgets?.find((w) => w?.name === name) ?? null;
-const widgetSlot = (node, name) => node.inputs?.find((i) => i?.widget?.name === name) ?? null;
-const isLinked = (node, name) => { const s = widgetSlot(node, name); return !!(s && s.link != null); };
+const widgetSlotIndex = (node, name) => (node.inputs ? node.inputs.findIndex((i) => i?.widget?.name === name) : -1);
+const widgetSlot = (node, name) => { const idx = widgetSlotIndex(node, name); return idx >= 0 ? node.inputs[idx] : null; };
+const isLinked = (node, name) => {
+    const idx = widgetSlotIndex(node, name);
+    if (idx < 0) return false;
+    if (typeof node.getInputLink === "function") return !!node.getInputLink(idx);
+    const s = node.inputs[idx];
+    return !!(s && s.link != null);
+};
+/** True when `name` on `node` is wired to its enclosing Subgraph's inputNode (-10) (promoted widget).
+ *  Promoted widgets must NOT be marked hidden in ComfyUI's widget store, or the outer SubgraphNode hides them. */
+function isPromotedToSubgraph(node, name) {
+    const g = node?.graph;
+    if (!g) return false;
+    const slot = widgetSlot(node, name);
+    if (!slot || slot.link == null) return false;
+    const L = g.links;
+    const link = L ? (typeof L.get === "function" ? L.get(slot.link) : L[slot.link]) : null;
+    if (!link) return false;
+    const inputId = g.inputNode?.id ?? -10;
+    return link.origin_id === inputId || link.origin_id === -10;
+}
 const isVue = () => {
     try { return globalThis.app?.ui?.settings?.getSettingValue?.("Comfy.VueNodes.Enabled") === true || !!globalThis.LiteGraph?.vueNodesMode; }
     catch (_e) { return false; }
@@ -402,22 +464,37 @@ export function mountWidgetCard(node, { rows, minWidth = 280, accent = "", corne
         w.__c2cCardType = w.__mec_origType ?? w.type;
         const kind = rowKind(row, w, controlWidth(Math.max(minWidth, Number(node.size?.[0]) || 0)));
         if (kind === "skip") continue;
+        const alreadyHidden = w.__mec_hidden === true || w.hidden === true || String(w.type || "").includes("hidden");
+        const syncManagedHide = (mw) => {
+            if (!mw) return;
+            if (isPromotedToSubgraph(node, mw.name)) {
+                showWidget(mw);
+                if ("__mec_origType" in mw && mw.__mec_origType !== undefined) {
+                    mw.type = mw.__mec_origType;
+                    delete mw.__mec_origType;
+                }
+                mw.hidden = false;
+                if (mw.options) mw.options.hidden = false;
+            } else {
+                hideWidget(mw);
+            }
+        };
         if (kind === "hidden") {
             // another panel on the node owns this control (e.g. the lerp panel's curve chips): the widget stays
             // the saved value, hidden under the card, its socket on the card's top edge
-            if (w.__c2cWanted === undefined) w.__c2cWanted = !(w.__mec_hidden === true);
-            hideWidget(w);
+            if (w.__c2cWanted === undefined) w.__c2cWanted = !alreadyHidden;
+            syncManagedHide(w);
             w.__c2cCard = state;
             state.managed.push(w);
             continue;
         }
         // the owner's verdict before the card took the widget over (it may already be hidden)
-        if (w.__c2cWanted === undefined) w.__c2cWanted = !(w.__mec_hidden === true);
-        hideWidget(w);
+        if (w.__c2cWanted === undefined) w.__c2cWanted = !alreadyHidden;
+        syncManagedHide(w);
         w.__c2cCard = state;
         state.managed.push(w);
         const line = el("div", "c2c-card__row");
-        const label = el("span", "c2c-card__label", row.label ?? prettyLabel(row.widget));
+        const label = el("span", "c2c-card__label", (w.label && w.label !== row.widget) ? w.label : (row.label ?? prettyLabel(row.widget)));
         const tip = row.title ?? widgetTooltip(def, row.widget, w);
         label.title = tip ? `${tip}\n(double-click to edit)` : "double-click to edit";
         label.addEventListener("dblclick", (e) => { e.stopPropagation(); state.editors.get(row.widget)?.(); });
@@ -434,7 +511,7 @@ export function mountWidgetCard(node, { rows, minWidth = 280, accent = "", corne
             if (text) { line.classList.add("has-hint"); line.append(el("div", "c2c-card__hint", text)); }
             else row.hint = false;
         }
-        state.entries.push({ row, element: line, syncs: [sync], name: row.widget });
+        state.entries.push({ row, element: line, labelEl: label, syncs: [sync], name: row.widget });
         root.append(line);
     }
     if (corner) {
@@ -510,7 +587,9 @@ export function mountWidgetCard(node, { rows, minWidth = 280, accent = "", corne
         node.getWidgetOnPos = function (x, y, inc) {
             const found = ownGetWidgetOnPos.call(this, x, y, inc);
             if (state.disposed || found !== state.widget) return found;
-            if (!globalThis.app?.canvas?.linkConnector?.isConnecting) return found;
+            // Map card row -> real widget while dragging links OR when ComfyUI queries with inc=true
+            // (e.g. right-click "Promote Widget" inside a subgraph).
+            if (!inc && !globalThis.app?.canvas?.linkConnector?.isConnecting) return found;
             const name = rowAt(y);
             return (name && findWidget(this, name)) || found;
         };
@@ -535,26 +614,38 @@ export function mountWidgetCard(node, { rows, minWidth = 280, accent = "", corne
                 e.count.textContent = String(groupCount(list, e.row.group, vals, ctx));
             }
             if (!on || !e.name) continue;
+            if (e.labelEl) {
+                const w = findWidget(node, e.name);
+                const nextLabel = (w?.label && w.label !== e.name) ? w.label : (e.row.label ?? prettyLabel(e.name));
+                if (e.labelEl.textContent !== nextLabel) e.labelEl.textContent = nextLabel;
+            }
             const linked = isLinked(node, e.name);
             e.element.classList.toggle("is-linked", linked);
             for (const s of e.syncs) { try { s(vals); } catch (err) { console.error(err); } }
         }
         const cardY = Number(state.widget?.y);
         sockets = socketMap(list, vis, Number.isFinite(cardY) ? cardY : 0);
-        const h = cardHeight(vis);
+        const h = vis.length ? cardHeight(vis) : 0;
+        root.style.display = vis.length ? "" : "none";
         root.style.height = `${h}px`;
         if (h !== state.height) {
             const first = !state.height;
             const change = first ? 0 : h - state.height;
             state.height = h;
             if (typeof fit === "function" && isVue()) {
-                try { fit(node); } catch (_e) { /* cosmetic */ }
+                // Never refit a workflow-loaded node on initial mount (prevents size drift on tab/workflow swap);
+                // only refit on interactive height changes or freshly added nodes.
+                if (!first || (!state.restoring && !node.__c2cFromWorkflow)) {
+                    try { fit(node); } catch (_e) { /* cosmetic */ }
+                }
             } else if (!state.restoring && node.size) {
-                try {
-                    const floor = node.computeSize()[1];
-                    const want = first ? Math.max(node.size[1], floor) : Math.max(floor, node.size[1] + change);
-                    node.setSize([Math.max(node.size[0], minWidth), want]);
-                } catch (_e) { /* cosmetic */ }
+                if (!first || !node.__c2cFromWorkflow) {
+                    try {
+                        const floor = node.computeSize()[1];
+                        const want = first ? Math.max(node.size[1], floor) : Math.max(floor, node.size[1] + change);
+                        node.setSize([Math.max(node.size[0], minWidth), want]);
+                    } catch (_e) { /* cosmetic */ }
+                }
             }
         }
         node._widgetSlotsDirty = true;
@@ -575,10 +666,25 @@ export function mountWidgetCard(node, { rows, minWidth = 280, accent = "", corne
     };
     const undo = [];
     for (const w of state.managed) undo.push(chain(w, "callback", refreshSoon));
+    const syncAllManagedHide = () => {
+        for (const mw of state.managed) {
+            if (isPromotedToSubgraph(node, mw.name)) {
+                showWidget(mw);
+                if ("__mec_origType" in mw && mw.__mec_origType !== undefined) {
+                    mw.type = mw.__mec_origType;
+                    delete mw.__mec_origType;
+                }
+                mw.hidden = false;
+                if (mw.options) mw.options.hidden = false;
+            } else {
+                hideWidget(mw);
+            }
+        }
+    };
     undo.push(chain(node, "onConfigure", (info) => {
         state.restoring = true;
         queueMicrotask(() => {
-            for (const w of state.managed) hideWidget(w);
+            syncAllManagedHide();
             try { refresh(); } finally { state.restoring = false; }
             // a save made before the card fits the classic rows: never leave the card clipped
             try {
@@ -587,7 +693,16 @@ export function mountWidgetCard(node, { rows, minWidth = 280, accent = "", corne
             } catch (_e) { /* cosmetic */ }
         });
     }));
-    undo.push(chain(node, "onConnectionsChange", refreshSoon));
+    undo.push(chain(node, "onConnectionsChange", () => {
+        syncAllManagedHide();
+        refreshSoon();
+    }));
+    if (typeof node.disconnectInput === "function") {
+        undo.push(chain(node, "disconnectInput", () => {
+            syncAllManagedHide();
+            refreshSoon();
+        }));
+    }
     // A removed node releases its card at once (both renderers; a subgraph convert's old instance too): every
     // listener lives on the card's own elements, so dropping them + the chained hooks frees the whole closure. A node
     // added back gets a new card from its mounter (CNP js/c2c_widget_cards.js onAdded).
