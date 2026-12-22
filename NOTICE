@@ -38,5 +38,24 @@ You are NOT permitted to:
 THIRD-PARTY COMPONENTS
 ============================================================================
 
-See THIRD_PARTY_LICENSES/ (if present) for the licenses of any third-party
-components bundled or referenced by this project.
+Further third-party notices are in NOTICE.md. Components shipped with this
+pack that come from other projects:
+
+  * ComfyUI-AusBoss (shared C2C UI kit: js/c2c_ui/widget_card_core.js,
+    widget_card.js, scrub_input.js, help_card.js, brush_core.js)
+      Author:   ausboss
+      Source:   https://github.com/ausboss/ComfyUI-AusBoss (js/shared/)
+      License:  MIT, Copyright (c) 2026 ausboss (js/c2c_ui/LICENSE-AUSBOSS.txt)
+
+  * ComfyUI-Pixaroma (js/c2c_ui/nodes2.js: Nodes 2.0 renderer detection /
+    resize helpers)
+      Author:   pixaroma
+      Source:   https://github.com/pixaroma/ComfyUI-Pixaroma
+      License:  MIT (js/c2c_ui/LICENSE-PIXAROMA.txt)
+
+  * ComfyUI-CustomNodePacks (nodes_extras/face_pose_delta.py, Face / Pose
+    Delta Editor, moved here in L7.65 P21)
+      Author:   Code2Collapse (same author as this pack)
+      Source:   https://github.com/Code2Collapse/ComfyUI-CustomNodePacks
+                (nodes/face_pose_delta.py)
+      License:  Apache-2.0
