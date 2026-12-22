@@ -32,8 +32,8 @@
 
 Screenshots (Playwright MCP):
 
-- `d:/PROJECT/Custom_Nodes/.playwright-mcp/WanFaceController3DV2_live.png`
-- `d:/PROJECT/Custom_Nodes/.playwright-mcp/WanFaceController3DV2_centered.png`
+- `<workspace>/.playwright-mcp/WanFaceController3DV2_live.png` (not in this repository)
+- `<workspace>/.playwright-mcp/WanFaceController3DV2_centered.png` (not in this repository)
 
 **Note:** Comfy is running in **canvas (non-Vue) node mode** here (`LiteGraph.vueNodesMode === false`). DOM `getBoundingClientRect()` is often `null` until the node is centered on screen; layout checks use `node.size` from `computeSize`.
 
