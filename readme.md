@@ -56,6 +56,7 @@
 ## Fix 2026-12-14: Stop button reaches long frame loops (L9.525)
 
 The Stop button now ends long per-frame work promptly: depth backends (MiDaS, Depth Anything V2, Depth Pro) and the canny / normal / colourised depth passes of Depth Pose Canny Combined, SH lighting transfer, NLF 3D pose refine, ETH-XGaze gaze, iris ControlNet, 6-DoF head pose, face-SR flicker measure and the pose heat-map blur. Results are unchanged (bit-identical outputs measured before/after).
+- 2026-12-22: Stop now also reaches the per-frame YOLO / ViTPose detection loops (Pose Detect ViTPose, Pose and Face Detection amplification passes), the face quality check, the depth / normal resize and blur passes, the DA-V2 and DepthCrafter depth loops, the gaze loop and the Face Controller 3D frame loops. Outputs are unchanged (bit-equal on CPU before/after); inputs, outputs and defaults are unchanged.
 
 ## Fix 2026-12-10: Face Controller 3D fits the screen; ONNX Runtime diagnostics in Settings
 
