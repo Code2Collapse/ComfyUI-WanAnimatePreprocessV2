@@ -160,6 +160,62 @@ before you redistribute the model file.
 
 ---
 
+## Nodes
+
+WanAnimatePreprocessV2 registers **17 nodes**. Every node's parameters, defaults and tooltips are in [NODE_REFERENCE.md](NODE_REFERENCE.md), generated from the code, so it cannot drift. This list is generated from the same registration (`tools/c2c_readme_nodes.py` in the C2C workspace).
+
+### 🐺 C2C/🧍 Wan Animate Preprocess
+
+| Node | id | What it does |
+|---|---|---|
+| Depth + Pose + Canny Combined (V2) | [`DepthPoseCannyCombinedV2`](NODE_REFERENCE.md#depthposecannycombinedv2) | Self-contained ControlNet preprocessor producing depth, pose, canny, normal, layout-combined preview, AND a weighted blended map. |
+| Draw ViT Pose (V2) | [`DrawViTPoseV2`](NODE_REFERENCE.md#drawvitposev2) | Render the detected skeleton, face landmarks, iris pupils and gaze arrows onto a clean canvas at the target Wan 2.2 latent resolution. |
+| ONNX Detection Model Loader (V2) | [`OnnxDetectionModelLoaderV2`](NODE_REFERENCE.md#onnxdetectionmodelloaderv2) | Load ONNX ViTPose + YOLO detection models for Wan 2.2 Animate preprocessing. |
+| Pose and Face Detection (V2) | [`PoseAndFaceDetectionV2`](NODE_REFERENCE.md#poseandfacedetectionv2) | Run YOLO person detection + ViTPose 2D keypoints + (optional) MediaPipe FaceMesh on a video tensor. |
+| Wan-Animate Face Quality Check (V2) | [`WanAnimateFaceQualityCheckV2`](NODE_REFERENCE.md#wananimatefacequalitycheckv2) | Score each face crop on (a) Laplacian-variance sharpness and (b) eye-region brightness, then optionally repair bad frames by copying the previous good frame or by simple sharpening. |
+
+### 🐺 C2C/🧍 Wan Animate Preprocess/Extras
+
+| Node | id | What it does |
+|---|---|---|
+| Face/Pose Delta Editor | [`FacePoseDeltaCoreMEC`](NODE_REFERENCE.md#faceposedeltacoremec) | Apply user-edited landmark deltas to a per-frame face/pose landmark stream in anchor-relative space, so the edit follows the face as the head moves. |
+| Wan Face Controller 3D | [`WanFaceController3DV2`](NODE_REFERENCE.md#wanfacecontroller3dv2) | All-in-one face controller for the V2 pose pipeline. |
+| Wan Gaze — ETH-XGaze Post-Processor (V2) | [`WanGazeETHXGazeV2`](NODE_REFERENCE.md#wangazeethxgazev2) | Replace pose_data['iris_data'] gaze vectors with predictions from the ETH-XGaze ResNet-50 model (ECCV 2020). |
+| Wan Pose Detect — YOLO + ViTPose (V2) | [`WanPoseDetectViTPoseV2`](NODE_REFERENCE.md#wanposedetectvitposev2) | Standalone YOLO + ViTPose detection. |
+| Wan Pose Format Convert — OP18 → BODY-25 / COCO-17 / MP-33 (V2) | [`WanPoseFormatConvertV2`](NODE_REFERENCE.md#wanposeformatconvertv2) | Convert POSEDATA's OpenPose-18 body keypoints to another skeleton format (BODY-25, COCO-17, or MediaPipe-33). |
+
+### 🐺 C2C/🧍 Wan Animate Preprocess/Gaze
+
+| Node | id | What it does |
+|---|---|---|
+| Wan Iris ControlNet Conditioning (V2) | [`WanIrisControlNetV2`](NODE_REFERENCE.md#waniriscontrolnetv2) | Render an iris/gaze ControlNet conditioning image from iris_data JSON. |
+
+### 🐺 C2C/🧍 Wan Animate Preprocess/Kanibus
+
+| Node | id | What it does |
+|---|---|---|
+| EAR Blink Detector | [`EARBlinkDetectorC2C`](NODE_REFERENCE.md#earblinkdetectorc2c) | Find the blinks in a clip from the eye contours PoseAndFaceDetectionV2 already produced - no extra model. |
+| Pupil Dilation Tracker | [`PupilDilationTrackerC2C`](NODE_REFERENCE.md#pupildilationtrackerc2c) | Track pupil dilation per frame, normalised against an eye measurement that does not change with distance. |
+| Saccade Classifier (300°/s) | [`SaccadeClassifierC2C`](NODE_REFERENCE.md#saccadeclassifierc2c) | Mark the frames where the eyes FLICK rather than drift. |
+
+### 🐺 C2C/🧍 Wan Animate Preprocess/Lighting
+
+| Node | id | What it does |
+|---|---|---|
+| Wan SH Lighting Transfer (V2) | [`WanSHLightingTransferV2`](NODE_REFERENCE.md#wanshlightingtransferv2) | Spherical-harmonics lighting fit (L=2, 9 basis, per RGB channel) with optional relighting onto a target. |
+
+### 🐺 C2C/🧍 Wan Animate Preprocess/Pose
+
+| Node | id | What it does |
+|---|---|---|
+| Wan Pose 3D Refine — NLF (V2) | [`WanPose3DRefineNLFV2`](NODE_REFERENCE.md#wanpose3drefinenlfv2) | Refine ViTPose POSEDATA with NLF 3D pose (jitter/occlusion/temporal) — Wan-Animate ready. |
+
+### 🐺 C2C/🧍 Wan Animate Preprocess/Quality
+
+| Node | id | What it does |
+|---|---|---|
+| Wan Quality Scorer — Temporal Jitter (V2) | [`WanQualityScorerJitterV2`](NODE_REFERENCE.md#wanqualityscorerjitterv2) | Per-frame quality and jitter metrics from pose + (optional) expression JSON. |
+
 ## 🧩 Nodes Reference
 
 ### 1. ONNX Detection Model Loader (V2)
