@@ -45,10 +45,10 @@
    - [Draw ViTPose Parameters](#draw-vitpose-parameters)
 6. [Processing Pipeline](#-processing-pipeline)
 7. [Output Reference](#-output-reference)
-8. [Iris & Gaze Detection](#-iris--gaze-detection)
+8. [Iris & Gaze Detection](#️-iris--gaze-detection)
 9. [Debug Image Guide](#-debug-image-guide)
 10. [Recommended Settings by Scenario](#-recommended-settings-by-scenario)
-11. [Troubleshooting](#-troubleshooting)
+11. [Troubleshooting](#️-troubleshooting)
 12. [FAQ](#-faq)
 
 ---
