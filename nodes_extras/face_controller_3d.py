@@ -99,6 +99,15 @@ from ._face_helpers import (
 
 log = logging.getLogger(__name__)
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
 # OpenPose-18 topology — shared with the JS overlay (face_controller_3d.js).
 _POSE18_JOINT_NAMES_UI: Tuple[str, ...] = (
     "nose", "neck",
@@ -1029,6 +1038,7 @@ def _build_preview_outputs(
     # ── Render each frame in the chosen range ───────────────────────
     rendered: list = []
     for f_idx in vid_frames:
+        _c2c_interrupt_check()  # L9.525 Stop button
         if f_idx >= len(metas):
             continue
         meta = metas[f_idx]
@@ -1471,6 +1481,7 @@ class WanFaceController3DV2:
                     nh, nw = max(1, int(H0 * sc)), max(1, int(W0 * sc))
                     small = np.empty((arr.shape[0], nh, nw, 3), dtype=np.uint8)
                     for _i in range(arr.shape[0]):
+                        _c2c_interrupt_check()  # L9.525 Stop button
                         small[_i] = np.asarray(_PILImg.fromarray(arr[_i]).resize((nw, nh)))
                     arr = small
                 _fps.underlay_put(str(unique_id), arr, idxs)

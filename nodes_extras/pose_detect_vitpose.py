@@ -39,6 +39,15 @@ from ..pose_utils.pose2d_utils import (
 
 log = logging.getLogger(__name__)
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
 _IMG_NORM_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _IMG_NORM_STD  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
@@ -198,6 +207,7 @@ class WanPoseDetectViTPoseV2:
         bboxes: list = []
         n_no_person = 0
         for i in range(B):
+            _c2c_interrupt_check()  # L9.525 Stop button
             inp = cv2.resize(imgs_b[i], (640, 640)).transpose(2, 0, 1)[None]
             try:
                 det = detector(inp, shape)[0]
@@ -221,6 +231,7 @@ class WanPoseDetectViTPoseV2:
         input_resolution = (256, 192)
         n_fullframe = 0
         for i in range(B):
+            _c2c_interrupt_check()  # L9.525 Stop button
             bbox = bboxes[i]
             img  = imgs_b[i]
             valid_bbox = (

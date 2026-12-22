@@ -607,6 +607,7 @@ class WanGazeETHXGazeV2:
         n_pnp_fail = 0
         n_warp_fail = 0
         for f_idx, meta in enumerate(target_metas):
+            _c2c_interrupt_check()  # L9.525 Stop button
             kps = meta.get("keypoints_face")
             if kps is None:
                 n_no_face += 1; continue

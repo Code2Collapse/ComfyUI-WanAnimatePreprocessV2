@@ -5185,6 +5185,7 @@ class PoseAndFaceDetectionV2:
                 _disp = np.zeros((_n_amp, len(_neutral_pts), 2), np.float32)
                 _src_pts = [None] * _n_amp
                 for _idx in range(_n_amp):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     _crop = face_images_np[_idx]
                     if compute_frame_blur_score(_crop) < _BLUR_GATE:
                         continue  # spec 2.3.6-style gate: skip a low-quality frame
@@ -5238,6 +5239,7 @@ class PoseAndFaceDetectionV2:
 
                 _n_warped_au = 0
                 for _idx in range(_n_amp):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     _cur_pts = _src_pts[_idx]
                     if _cur_pts is None:
                         continue
@@ -6216,6 +6218,7 @@ class WanAnimateFaceQualityCheckV2:
         last_good_idx = -1
 
         for i in range(B):
+            _c2c_interrupt_check()  # L9.525 Stop button
             frame = repaired[i]
             blur = compute_frame_blur_score(frame)
             eye_lum = compute_eye_region_brightness(frame)
@@ -6428,6 +6431,7 @@ class DepthPoseCannyCombinedV2:
             return arr
         out = np.zeros((arr.shape[0], target_h, target_w, arr.shape[3]), dtype=np.float32)
         for i in range(arr.shape[0]):
+            _c2c_interrupt_check()  # L9.525 Stop button
             out[i] = cv2.resize(arr[i], (target_w, target_h), interpolation=cv2.INTER_LINEAR)
         return out
 
@@ -6506,6 +6510,7 @@ class DepthPoseCannyCombinedV2:
             if depth_2d.shape[1:] != (target_h, target_w):
                 resized = np.zeros((depth_2d.shape[0], target_h, target_w), dtype=np.float32)
                 for i in range(depth_2d.shape[0]):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     resized[i] = cv2.resize(
                         depth_2d[i], (target_w, target_h), interpolation=cv2.INTER_LINEAR
                     )
@@ -6597,6 +6602,7 @@ class DepthPoseCannyCombinedV2:
         if depth.shape[1:] != (H, W):
             resized = np.zeros((B, H, W), dtype=np.float32)
             for i in range(B):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 resized[i] = cv2.resize(depth[i], (W, H), interpolation=cv2.INTER_LINEAR)
             depth = resized
         return depth.astype(np.float32)
@@ -6653,6 +6659,7 @@ class DepthPoseCannyCombinedV2:
         if depth.shape[1:] != (H, W):
             resized = np.zeros((depth.shape[0], H, W), dtype=np.float32)
             for i in range(depth.shape[0]):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 resized[i] = cv2.resize(depth[i], (W, H), interpolation=cv2.INTER_LINEAR)
             depth = resized
         return depth.astype(np.float32)
@@ -6783,11 +6790,13 @@ class DepthPoseCannyCombinedV2:
         depth_2d = depth_out.mean(axis=-1).astype(np.float32)
         # Light blur to smooth normals (depth is noisy at edges)
         for i in range(depth_2d.shape[0]):
+            _c2c_interrupt_check()  # L9.525 Stop button
             depth_2d[i] = cv2.GaussianBlur(depth_2d[i], (0, 0), sigmaX=1.2)
         n = self._normal_from_depth(depth_2d, strength=float(strength))
         if n.shape[1] != target_h or n.shape[2] != target_w:
             out = np.zeros((n.shape[0], target_h, target_w, 3), dtype=np.float32)
             for i in range(n.shape[0]):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 out[i] = cv2.resize(n[i], (target_w, target_h), interpolation=cv2.INTER_LINEAR)
             return out
         return n
