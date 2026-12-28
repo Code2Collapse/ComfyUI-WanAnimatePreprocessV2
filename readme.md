@@ -1122,6 +1122,10 @@ Bounding-box outputs are also useful as input to crop / inpaint pipelines (e.g. 
 
 A complete, auto-generated reference covering every node, return type and widget exposed by this pack lives in [NODE_REFERENCE.md](./NODE_REFERENCE.md). It is regenerated whenever `INPUT_TYPES` change.
 
+## Node reference update (2026-12-28)
+
+[NODE_REFERENCE.md](NODE_REFERENCE.md) is regenerated from the current code for all 17 nodes, with the source file and origin of each node (L10.13).
+
 ## Accessibility update (2026-11-18)
 
 The sliders, number boxes, drop-downs, colour pickers and switches in this pack's node panels now carry their row
