@@ -13,7 +13,7 @@ function _row(label, value, warn) {
     k.style.cssText = "min-width:150px;opacity:.7;";
     k.textContent = label;
     const v = document.createElement("span");
-    v.style.cssText = `word-break:break-all;${warn ? "color:var(--error-text,#ff7070);" : ""}`;
+    v.style.cssText = `word-break:break-all;${warn ? "color:var(--error-text,var(--cu-danger));" : ""}`;
     v.textContent = value;
     r.append(k, v);
     return r;
