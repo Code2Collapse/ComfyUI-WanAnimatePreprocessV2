@@ -53,6 +53,10 @@
 
 ---
 
+## Fix 2026-12-29: clearer messages without models (L7.157)
+
+- The ONNX loader names the two files to get when none is installed. Depth + Pose + Canny logs a warning when the pose picture is black because no pose model is connected.
+
 ## Fix 2026-12-14: Stop button reaches long frame loops (L9.525)
 
 The Stop button now ends long per-frame work promptly: depth backends (MiDaS, Depth Anything V2, Depth Pro) and the canny / normal / colourised depth passes of Depth Pose Canny Combined, SH lighting transfer, NLF 3D pose refine, ETH-XGaze gaze, iris ControlNet, 6-DoF head pose, face-SR flicker measure and the pose heat-map blur. Results are unchanged (bit-identical outputs measured before/after).

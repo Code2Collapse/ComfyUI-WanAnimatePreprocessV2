@@ -552,6 +552,11 @@ def _resolve_detection_path(name):
                 return cand
     except Exception:
         pass
+    if str(name).startswith("(place "):                      # L7.157: the menu's placeholder is not a file name
+        raise FileNotFoundError(
+            "No detection model is installed. Put vitpose_h_wholebody_model.onnx (with its .bin file) and yolov10m.onnx "
+            "in ComfyUI/models/detection/ and refresh the page. The README lists the download links."
+        )
     raise FileNotFoundError(
         f"Detection model {name!r} not found under ComfyUI/models/detection/. "
         f"Place the .onnx file there (or check the name)."
@@ -6885,7 +6890,10 @@ class DepthPoseCannyCombinedV2:
             return self._resize_batch(ext_np, target_w, target_h)
 
         if posemodel is None:
-            # Return a black canvas — caller already validated enable_pose.
+            # A black canvas, as always: graphs that only want depth or canny leave enable_pose on. L7.157: say so.
+            logging.getLogger(__name__).warning(
+                "Depth + Pose + Canny: enable_pose is on, but no posemodel or external_pose_map is connected, so the "
+                "pose picture is black.")
             return np.zeros((B, target_h, target_w, 3), dtype=np.float32)
 
         # Render pose using YOLO + ViTPose, then draw onto target canvas.
