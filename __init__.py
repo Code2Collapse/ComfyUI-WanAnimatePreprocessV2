@@ -80,4 +80,16 @@ except Exception as _c2c_menu_exc:  # noqa: BLE001
     _c2c_menu_log.getLogger(__name__).warning("C2C menu root not applied: %s", _c2c_menu_exc)
 
 
+# Browsers re-check our .mjs modules after an update (L9.687): ComfyUI sends no cache rule for .mjs
+try:
+    from server import PromptServer as _c2c_server
+    from ._mjs_cache import install as _install_mjs_cache
+
+    _install_mjs_cache(_c2c_server.instance)
+except Exception as _mjs_exc:  # noqa: BLE001 - a missing header must never stop the pack from loading
+    import logging as _mjs_log
+
+    _mjs_log.getLogger(__name__).debug(".mjs cache header not installed: %s", _mjs_exc)
+
+
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

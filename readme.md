@@ -53,6 +53,10 @@
 
 ---
 
+## Fix 2026-12-30: updates reach the browser (L9.687)
+
+ComfyUI sends no cache rule for `.mjs` files, so a browser could keep an old copy after an update. This pack now asks the browser to re-check its `.mjs` file on every load.
+
 ## Fix 2026-12-29: clearer messages without models (L7.157)
 
 - The ONNX loader names the two files to get when none is installed. Depth + Pose + Canny logs a warning when the pose picture is black because no pose model is connected.
